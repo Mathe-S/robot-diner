@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { DAYS } from '../campaign/index.ts'
-import { play } from './play.ts'
+import type { Day } from '../../server/engine/day.ts'
+import { play } from '../play.ts'
 
-for (const day of DAYS) {
+/** The answer must win on every variant. The starter and every cheat must lose something. */
+export function testDay(day: Day) {
   describe.concurrent(`day ${day.info.id}: ${day.info.title}`, () => {
     for (const variant of day.variants) {
       test(`the answer earns three stars on variant ${variant.id}`, async () => {

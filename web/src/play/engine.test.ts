@@ -49,3 +49,19 @@ describe('day 1 by hand', () => {
     }
   })
 })
+
+describe('good habits win every mini-game', () => {
+  const press = (...wanted: string[]) => (labels: string[]) => { for (const text of wanted) { const n = labels.findIndex((l) => l.startsWith(text)); if (n >= 0) return n } return null }
+  test('day 3: three pans at a time beats four', () => {
+    const calm = play(3, 5, (labels) => { const pan = /Add a pan, (\d)/.exec(labels[0] ?? ''); if (!pan) return press('Carry', 'Pour')(labels); return labels[1] === 'Pour drinks' ? 1 : Number(pan[1]) > 3 ? 0 : null })
+    const greedy = play(3, 5, (labels) => (labels[0] ? 0 : labels[1] ? 1 : null))
+    expect(greedy.result.mistakes).toBeGreaterThan(0)
+    expect(calm.events.some((e) => e.type === 'use' && e.show?.problem === 'fuse')).toBe(false)
+  })
+  test('day 4: asking the chef never goes wrong, not asking always does', () => {
+    const asks = play(4, 5, (labels) => (labels[0] ? 0 : null)).result
+    expect(asks.mistakes).toBe(0)
+    expect(asks.served).toBeGreaterThan(2)
+    expect(play(4, 5, press('Serve without', 'Invent')).result.mistakes).toBeGreaterThan(2)
+  })
+})
