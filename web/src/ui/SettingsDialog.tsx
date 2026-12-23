@@ -27,7 +27,7 @@ function BrainChoice() {
         onChange={(v) => { setAsking(v === 'real'); if (v === 'standin') void changeSettings({ brain: v }) }} />
       {asking && status && (status.available ? (
         <div className="alert">
-          <p>From day 5 on, every answer will come from {status.model}, paid with your own key. A day takes a few dozen calls. The receipt shows the tokens used. The game goes back to the stand-in when you restart it.</p>
+          <p>From day 5 on, every answer will come from {status.model}, paid with your own key. A day takes a few dozen calls. The receipt shows the tokens used, and your stars stay as they are. The game goes back to the stand-in when you restart it.</p>
           <div className="row"><button className="button small main" onClick={() => { void changeSettings({ brain: 'real' }); setAsking(false) }}>Use the real model</button><button className="button small" onClick={() => setAsking(false)}>Keep the stand-in</button></div>
         </div>
       ) : <div className="alert"><p>{status.reason}</p><button className="button small" onClick={() => void api.model().then(setStatus).catch(() => {})}>Look again</button></div>)}

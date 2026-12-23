@@ -49,7 +49,8 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
   function dayDone(day: Day, { recording, tickets }: { recording: Recording; tickets: Ticket[] }) {
     const { report } = recording
     // Before the run is stored, so the best run is never cleaned away.
-    if (report.goals) {
+    // A real model answers differently each time, so it neither gives nor takes stars.
+    if (report.goals && !recording.model) {
       const { save, newStars, coins } = addResult(store.save, day.info.id, report, recording.id)
       store.update(save)
       recording.earned = { stars: newStars, coins }
