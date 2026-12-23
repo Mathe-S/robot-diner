@@ -1,15 +1,16 @@
 /** Week 1. A rainy evening in a kitchen that is open on two sides, like a doll's house. */
 import * as THREE from 'three'
 import { itemOf } from '../../../../shared/shop.ts'
-import { picture, Spots } from '../kit/decals.ts'
 import type { Frame } from '../kit/frame.ts'
 import { booth, cabinet, CREAM, fairyLights, fridge, fridgeDoor, jar, jukebox, MINT, NIGHT, pendant, PEACH, plant, RED, STEEL, stool, stove, TEAL, tiles, wall, WOOD } from '../kit/furniture.ts'
 import type { Kit } from '../kit/kit.ts'
-import { clamp, ease, type Vec } from '../kit/math.ts'
-import { GLOSS, METAL, Shape } from '../kit/shape.ts'
-import { tremble } from '../cast/robot.ts'
-import type { Station } from '../timeline.ts'
-import type { Layout, StationLayout } from './layout.ts'
+import { ease, type Vec } from '../kit/math.ts'
+import { NEON_FONT, neon, PINK } from '../kit/neon.ts'
+import { StageSet } from '../kit/set.ts'
+import { GLOSS, METAL, type Shape } from '../kit/shape.ts'
+import { Rain } from '../kit/weather.ts'
+import { openAt } from './doors.ts'
+import { lanes, TICKETS, type Layout, type StationLayout } from './layout.ts'
 import type { Place } from './place.ts'
 
 const X = [-2.75, 0.2, 3.15] as const
@@ -17,6 +18,8 @@ const TOP = 1.5
 const BACK = -4.3
 const FRIDGE = -1.17
 const STOVE = 0.29
+
+const walk = lanes([[10.4, -0.6, 3.3], [7.35, -0.6, 3.3], [6.55, 0.05, 3.3], [5.7, 0.05, 3.3]], 2.75, 3.75)
 
 const station = (x: number): StationLayout => ({
   home: { x, z: -1.62, yaw: 0 },
@@ -32,13 +35,13 @@ const station = (x: number): StationLayout => ({
   pantryHandle: [x + FRIDGE + 0.4, 1.32, BACK + 0.72],
   stool: [x, 1.08, 1.5],
   stoolYaw: Math.PI - 0.32,
+  ...walk([x, 1.08, 1.5]),
 })
 
 const layout: Layout = {
   stations: [station(X[0]), station(X[1]), station(X[2])],
-  chef: { at: [5.02, TOP, -0.2], yaw: 0.42 },
-  door: [[10.4, -0.6, 3.3], [7.35, -0.6, 3.3], [6.55, 0.05, 3.3], [5.7, 0.05, 3.3]],
-  laneIn: 2.75, laneOut: 3.75, floor: 0.05,
+  chef: { at: [5.02, TOP, -0.2], yaw: 0.42, tickets: TICKETS.beside },
+  top: TOP, visits: 'sit',
 }
 
 /** What lies flat or gives light throws no shadow, so the shadow light can skip it. */
@@ -105,18 +108,6 @@ function drawRoom(s: Shape) {
   s.box(0.09, 0.3, 0.72, '#0f3a2e', [-5.94, 4.4, 4.1], { round: 0.03 }).box(0.03, 0.12, 0.42, '#8dffce', [-5.88, 4.4, 4.1], { glow: 1.1, battery: true })
 }
 
-const PINK = '#ff8fb0', MINT_GLOW = '#7fe0c3'
-/** Neon letters in one colour, with a tube around them in another. */
-const sign = (colour: string) => (pen: CanvasRenderingContext2D) => {
-  const frame = colour === MINT_GLOW ? PINK : MINT_GLOW
-  pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.lineJoin = 'round'
-  pen.strokeStyle = frame; pen.shadowColor = frame; pen.shadowBlur = 22; pen.lineWidth = 7
-  pen.beginPath(); pen.roundRect(38, 34, 1204, 212, 46); pen.stroke()
-  pen.font = '128px "Lilita One", "Nunito Variable", system-ui, sans-serif'
-  pen.fillStyle = colour; pen.shadowColor = colour; pen.shadowBlur = 38
-  for (let i = 0; i < 3; i++) pen.fillText('Robot Diner', 640, 146)
-  pen.shadowBlur = 0; pen.fillStyle = 'rgb(255 255 255 / .42)'; pen.fillText('Robot Diner', 640, 146)
-}
 function menu(pen: CanvasRenderingContext2D) {
   pen.fillStyle = '#20302c'; pen.fillRect(0, 0, 512, 370)
   pen.fillStyle = '#ffe49a'; pen.textAlign = 'center'; pen.font = '58px "Lilita One", system-ui, sans-serif'; pen.fillText('Today', 256, 72)
@@ -129,84 +120,20 @@ function menu(pen: CanvasRenderingContext2D) {
   })
 }
 
-/** Moonlight that falls through the window onto the floor. Only the dark shows it. */
-function moonbeam() {
-  const shape = new THREE.BufferGeometry()
-  const points: number[] = [], alpha: number[] = []
-  for (const [z0, z1] of [[-2.65, -0.1], [0.1, 2.65]] as const) {
-    const top = 4.15, low = 1.85, far = 4.9, drift = 1.1
-    const a = [-5.9, top, z0], b = [-5.9, top, z1], c = [-5.9, low, z1], d = [-5.9, low, z0]
-    const land = (p: number[]) => [p[0]! + far * (p[1]! / top), 0.09, p[2]! + drift * (p[1]! / top)]
-    for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]] as const) {
-      const lp = land(p), lq = land(q)
-      points.push(...p, ...q, ...lp, ...q, ...lq, ...lp)
-      alpha.push(0.5, 0.5, 0.06, 0.5, 0.06, 0.06)
-    }
-    const [la, lb, lc, ld] = [a, b, c, d].map(land)
-    points.push(...la!, ...lb!, ...lc!, ...la!, ...lc!, ...ld!)
-    alpha.push(1.5, 1.5, 1.5, 1.5, 1.5, 1.5)
-  }
-  shape.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
-  shape.setAttribute('color', new THREE.Float32BufferAttribute(alpha.flatMap((v) => [v, v, v]), 3))
-  const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ color: '#7f9cff', vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }))
-  mesh.renderOrder = 4
-  return mesh
-}
-
-/** How far the fridge door is open, from what the robot is doing. */
-function doorAngle({ tasks }: Station, t: number, calm: boolean) {
-  const task = tasks.findLast((one) => one.tool === 'fetch' && one.at <= t)
-  if (!task) return { angle: 0, jam: 0, empty: false }
-  const s = Math.min(t, task.end?.at ?? Infinity) - task.at
-  const k = clamp(s / Math.max(1, task.ms))
-  const after = task.end ? t - task.end.at : 0
-  if (task.show.problem === 'stuck') return { angle: after > 0 ? 0 : 0.05 * Math.max(0, Math.sin((s / 1000) * 11)), jam: after > 0 || calm ? 0 : tremble(t, 0.05), empty: false }
-  const empty = task.show.problem === 'empty'
-  const shut = empty ? ease((after - 500) / 350) : Math.max(ease((k - 0.8) / 0.2), task.end ? ease(after / 200) : 0)
-  return { angle: 1.9 * ease((k - 0.12) / 0.3) * (1 - shut), jam: 0, empty }
-}
-
 function build(kit: Kit) {
-  const root = new THREE.Group()
-  const mesh = (draw: (s: Shape) => void, shadow: boolean) => {
-    const shape = new Shape()
-    draw(shape)
-    const made = new THREE.Mesh((shadow ? shape : shape.withoutUndersides()).build(), kit.solid)
-    made.castShadow = shadow
-    made.receiveShadow = true
-    return made
-  }
-  const room = mesh(drawRoom, true), floor = mesh(drawFloor, false)
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(46, 40), new THREE.MeshStandardMaterial({ color: '#2a2850', roughness: 0.55 }))
-  ground.rotation.x = -Math.PI / 2
-  ground.position.y = -0.62
-  ground.receiveShadow = true
-
-  const plane = (w: number, h: number, map: THREE.Texture, at: Vec, transparent = false) => {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), transparent ? new THREE.MeshBasicMaterial({ map, transparent, toneMapped: false }) : new THREE.MeshLambertMaterial({ map }))
-    mesh.position.set(...at)
-    root.add(mesh)
-    return mesh
-  }
-  const letters = picture(1280, 280, sign(PINK), '128px "Lilita One"')
+  const set = new StageSet(kit, '#2a2850')
+  set.solid(drawRoom)
+  set.flat(drawFloor)
   let colour = PINK
-  const neon = plane(5.6, 1.22, letters.texture, [0.2, 5.5, -4.92], true)
-  const board = plane(1.86, 1.34, picture(512, 370, menu, '58px "Lilita One"').texture, [-4.15, 3.55, -4.905])
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.4), new THREE.MeshBasicMaterial({ color: '#8fb0ff', transparent: true, opacity: 0.12, depthWrite: false }))
-  glass.rotation.y = Math.PI / 2
-  glass.position.set(-6.1, 3, 0)
-  const beam = moonbeam()
-  const signLight = new THREE.PointLight('#ff6f9c', 0, 8)
-  signLight.position.set(0.2, 5.3, -4)
-  const kitchenLight = new THREE.PointLight('#ffd9a0', 0, 10)
-  kitchenLight.position.set(0.2, 3.5, -2.7)
-  const pilot = new THREE.PointLight('#62a8ff', 0, 5.5)
-  pilot.position.set(0.4, 1.95, -3.5)
-
-  // Light on the wet street, and soft shade under things that stand on the floor.
-  const wet = new Spots(5, true, 0.55)
-  const shade = new Spots(24, false, 0.42)
-  root.add(room, floor, ground, glass, beam, signLight, kitchenLight, pilot, wet.mesh, shade.mesh)
+  const letters = set.picture([5.6, 1.22], [1280, 280], neon(PINK), [0.2, 5.5, -4.92], { font: NEON_FONT, lit: true })
+  set.picture([1.86, 1.34], [512, 370], menu, [-4.15, 3.55, -4.905], { font: '58px "Lilita One"' })
+  const glass = set.pane([5.4, 2.4], [-6.1, 3, 0], Math.PI / 2, '#8fb0ff')
+  // Moonlight. Only the dark shows it.
+  const beam = set.shaft([[-2.65, -0.1], [0.1, 2.65]].map(([a, b]) => [[-5.9, 4.15, a!], [-5.9, 4.15, b!], [-5.9, 1.85, b!], [-5.9, 1.85, a!]] as const), [1.18, 0.265], '#7f9cff')
+  const signLight = set.lamp('#ff6f9c', 8, [0.2, 5.3, -4])
+  const kitchenLight = set.lamp('#ffd9a0', 10, [0.2, 3.5, -2.7])
+  const pilot = set.lamp('#62a8ff', 5.5, [0.4, 1.95, -3.5])
+  const { glow, shade } = set
 
   kit.define('fridge-door', fridgeDoor(), 3)
   kit.define('groceries', (s) => {
@@ -217,24 +144,24 @@ function build(kit: Kit) {
 
   const neonOn = new THREE.Color('#ffffff'), neonOff = new THREE.Color('#41395a')
   return {
-    root,
+    root: set.root,
     update(kit: Kit, { scene, t, lit, dark, calm, wall, wearing }: Frame, each: number[]) {
       const night = 1 - lit
       const wanted = itemOf(wearing.neon)?.colour ?? PINK
-      if (wanted !== colour) { colour = wanted; letters.redraw(sign(colour)); signLight.color.set(colour) }
-      ;(neon.material as THREE.MeshBasicMaterial).color.lerpColors(neonOff, neonOn, lit)
+      if (wanted !== colour) { colour = wanted; letters.redraw(neon(colour)); signLight.color.set(colour) }
+      letters.color.lerpColors(neonOff, neonOn, lit)
       signLight.intensity = 16 * lit
       kitchenLight.intensity = 30 * lit
       pilot.intensity = 7 * night
       const rise = dark === null ? 0 : ease((dark - 250) / 1400)
-      ;(beam.material as THREE.MeshBasicMaterial).opacity = 0.17 * rise * night
-      ;(glass.material as THREE.MeshBasicMaterial).opacity = 0.12 + 0.12 * night
+      beam.opacity = 0.17 * rise * night
+      glass.opacity = 0.12 + 0.12 * night
 
       X.forEach((x, i) => {
-        const { angle, jam, empty } = doorAngle(scene.stations[i]!, t, calm)
+        const { open, jam, empty } = openAt(scene.stations[i]!, t, calm)
         const fx = x + FRIDGE
-        kit.put('fridge-door', [fx - 0.53 + jam, 0, BACK + 0.55], { turn: [0, -angle, 0] })
-        if (angle > 0.02) kit.put(empty ? 'cobweb' : 'groceries', [fx, 0, BACK])
+        kit.put('fridge-door', [fx - 0.53 + jam, 0, BACK + 0.55], { turn: [0, -1.9 * open, 0] })
+        if (open > 0.03) kit.put(empty ? 'cobweb' : 'groceries', [fx, 0, BACK])
         kit.spark([x, 5.0, 0.35], 0.13, '#ffd98f', 0.08 + 1.5 * lit * (each[i] ?? 1))
       })
       const swing = calm ? 0 : Math.sin(wall * 2) * 0.05
@@ -244,37 +171,34 @@ function build(kit: Kit) {
         kit.put('ball', [-4.9 + k * 0.5 + swing, 2.1 + k * 1.3, -1.5 + Math.sin(k * 6 + n) * 0.3], { scale: 0.05 * Math.sin(k * Math.PI) * lit, color: '#ff9fb6' })
       }
 
-      wet.begin()
-      wet.put([0.2, -0.6, -8.4], 13, 5, colour, 0.55 * lit + 0.02)
-      wet.put([7.6, -0.6, 3.4], 7, 8, '#ffb45e', 0.3 * lit)
-      wet.put([1, -0.6, 7.6], 16, 7, '#c77dff', 0.16 * lit)
-      wet.put([-9, -0.6, 0.4], 7, 9, '#ff9a6a', 0.16 * lit)
-      wet.put([8.6, -0.6, -4], 6, 9, '#5f7dff', 0.18 + 0.12 * night)
-      wet.end()
+      glow.begin()
+      glow.put([0.2, -0.6, -8.4], 13, 5, colour, 0.55 * lit + 0.02)
+      glow.put([7.6, -0.6, 3.4], 7, 8, '#ffb45e', 0.3 * lit)
+      glow.put([1, -0.6, 7.6], 16, 7, '#c77dff', 0.16 * lit)
+      glow.put([-9, -0.6, 0.4], 7, 9, '#ff9a6a', 0.16 * lit)
+      glow.put([8.6, -0.6, -4], 6, 9, '#5f7dff', 0.18 + 0.12 * night)
+      glow.end()
       shade.begin()
       shade.put([0.68, 0.07, -0.2], 12, 2.9, '#1d1230')
       shade.put([0.2, 0.07, -3.9], 13, 2.6, '#1d1230')
       for (const x of [...X, 5.02]) shade.put([x, 0.072, 1.5], 1.25, 1.25, '#1d1230')
       shade.put([-4.6, 0.07, 3.15], 3, 4.6, '#1d1230')
       shade.put([-5.5, 0.07, -1.6], 1.6, 2, '#1d1230')
-      for (const [x, z, size] of kit.feet) shade.put([x, 0.074, z], size, size, '#1d1230')
+      set.feet('#1d1230')
       shade.end()
     },
-    dispose() {
-      room.geometry.dispose(); floor.geometry.dispose(); ground.geometry.dispose(); (ground.material as THREE.Material).dispose()
-      for (const mesh of [neon, board]) { mesh.geometry.dispose(); const material = mesh.material as THREE.MeshBasicMaterial; material.map?.dispose(); material.dispose() }
-      for (const mesh of [glass, beam]) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose() }
-      wet.dispose(); shade.dispose()
-    },
+    dispose() { set.dispose() },
   }
 }
+
 export const kitchen: Place = {
   name: 'The kitchen',
   layout,
   mood: {
-    background: '#15143a', sky: '#bfc8ff', ground: '#7a4f66', lamp: '#ffc27a',
+    background: '#15143a', backgroundDark: '#15143a', sky: '#bfc8ff', ground: '#7a4f66', lamp: '#ffc27a',
     moon: { color: '#a9bcff', from: [8, 14, 9], lit: 1.25, dark: 0.52 },
-    skyLit: 0.95, skyDark: 0.14,
+    skyLit: 0.95, skyDark: 0.14, lampLit: 46, beam: 1, thunder: true,
+    shine: { color: '#2b2950', lit: 0.45, dark: 0.07 }, rim: { color: [0.1, 0.13, 0.3], lit: 0.3, dark: 0.95 },
   },
   lamps: X.map((x) => ({ at: [x, 4.9, 0.35] as Vec, aim: [x, 0, 0] as Vec })),
   view: {
@@ -283,6 +207,6 @@ export const kitchen: Place = {
     core: [[-4.4, 0.4, 1.7], [5.6, 0.4, 1.7], [-4.4, 3.3, 1.2], [5.6, 3.2, 1.2], [-4.6, 3, -4.4], [4.6, 3, -4.4]],
     sign: [[-2.6, 6.15, -5.1], [3, 6.15, -5.1]],
   },
-  rain: { x: 6.95, z: 5.45 },
+  air: () => new Rain({ x: 6.95, z: 5.45 }),
   build,
 }

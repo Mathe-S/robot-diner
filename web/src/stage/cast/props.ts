@@ -1,11 +1,16 @@
 /** The things robots work with. Each tool has its own, so you can see from far away what happens. */
+import { Color } from 'three'
 import type { Frame } from '../kit/frame.ts'
 import type { Kit } from '../kit/kit.ts'
-import { arch, clamp, ease, mix, mixVec, pop, presence, type Vec } from '../kit/math.ts'
+import { clamp, ease, mix, mixVec, pop, presence, type Vec } from '../kit/math.ts'
 import { GLOSS, METAL, type Shape } from '../kit/shape.ts'
 import type { StationLayout } from '../places/layout.ts'
 import type { SceneState, Station, Task } from '../timeline.ts'
+import type { Drawing } from './body.ts'
+import { DESK_PROPS, DESK_SHAPES } from './desk-work.ts'
+import { steam } from './effects.ts'
 import type { Hands } from './robot.ts'
+import { lookOfTool, whereIs } from './tools.ts'
 
 const gear = (r: number, teeth: number, color: string) => (s: Shape) => {
   s.tube(r, r, 0.07, color, [0, 0, 0], { turn: [Math.PI / 2, 0, 0], ...METAL }).tube(r * 0.35, r * 0.35, 0.09, '#3a3560', [0, 0, 0], { turn: [Math.PI / 2, 0, 0] })
@@ -46,19 +51,11 @@ const SHAPES: [string, (s: Shape) => void, number?][] = [
   ['bulb', (s) => { s.ball(0.15, '#ffe27a', [0, 0.1, 0], { glow: 1.6, battery: true }).tube(0.08, 0.06, 0.1, '#c9cde0', [0, -0.07, 0], METAL) }],
 ]
 
-export function defineProps(kit: Kit) { for (const [name, draw, room = 4] of SHAPES) kit.define(name, draw, room) }
+export function defineProps(kit: Kit) { for (const [name, draw, room = 4] of [...SHAPES, ...DESK_SHAPES]) kit.define(name, draw, room) }
 
-type Scene = { kit: Kit; at: StationLayout; hands: Hands; task: Task; t: number; frame: Frame; size: number; k: number; w: number; dark: boolean }
+const BURNT = new Color('#33272a'), RAW = new Color('#ffb3b8'), shade = new Color()
 
-/** Steam from a hot place, drifting up. */
-export function steam(kit: Kit, [x, y, z]: Vec, t: number, strength: number, color = '#ffffff', count = 4) {
-  for (let i = 0; i < count; i++) {
-    const k = (t / 1500 + i / count) % 1
-    kit.puff([x + Math.sin(k * 5 + i * 2) * 0.09, y + k * 0.95, z + Math.cos(k * 4 + i) * 0.05], (0.05 + k * 0.13) * arch(k) * strength, color)
-  }
-}
-
-const DRAW: Record<string, (s: Scene) => void> = {
+const DRAW: Record<string, (s: Drawing) => void> = {
   chop({ kit, at: { board: [x, y, z] }, hands, size, k, w, task }) {
     kit.put('cutting-board', [x, y, z], { scale: size })
     const left = 1 - k * 0.8
@@ -79,8 +76,11 @@ const DRAW: Record<string, (s: Scene) => void> = {
     const fuse = task.show.problem === 'fuse'
     if (!dark && !task.end && !fuse) kit.put('flame', [x, y - 0.03, z], { scale: size * (0.92 + Math.sin(t / 60 + task.id) * 0.07) })
     const flip = Math.max(0, Math.sin(w * 7 - 0.5))
-    kit.put(`fried.${task.id % 3}`, [x, y + 0.13 + toss + flip * (attended ? 0.34 : 0), z], { scale: size * mix(0.85, 1, k), turn: [flip * (attended ? Math.PI * 2 : 0), task.id, 0] })
-    if (!fuse) steam(kit, [x, y + 0.2, z], t + task.id * 400, task.end ? 0.45 * size : 0.75 + k * 0.5, '#fff6ea', dark ? 2 : 4)
+    // Some days tell how it comes out. Burnt food goes dark towards the end, with smoke to match.
+    const burnt = task.show.state === 'burnt' ? ease((k - 0.45) / 0.4) : 0
+    const tone = shade.set('#ffffff').lerp(burnt ? BURNT : RAW, burnt || (task.show.state === 'raw' ? 0.75 : 0))
+    kit.put(`fried.${task.id % 3}`, [x, y + 0.13 + toss + flip * (attended ? 0.34 : 0), z], { scale: size * mix(0.85, 1, k), color: tone, turn: [flip * (attended ? Math.PI * 2 : 0), task.id, 0] })
+    if (!fuse) steam(kit, [x, y + 0.2, z], t + task.id * 400, (task.end ? 0.45 * size : 0.75 + k * 0.5) * (1 + burnt * 0.7), burnt > 0.3 ? '#5a5264' : '#fff6ea', dark ? 2 : 4)
     if (attended) kit.put('spatula', hands.right, { turn: [0.75, facing + Math.PI, 0] })
   },
   fetch({ kit, task, hands, k, size }) {
@@ -152,9 +152,10 @@ const DRAW: Record<string, (s: Scene) => void> = {
     if (out > 0) kit.put('paper', [x, y + 0.5, z - 0.12], { scale: [size, size * out * 0.62, size], turn: [-0.18 - Math.sin(w * 20) * 0.02 * (1 - out), Math.PI, 0] })
   },
   serve() {},
+  ...DESK_PROPS,
 }
 
-function generic({ kit, at: { board: [x, y, z] }, hands, size, w, t, task }: Scene) {
+function generic({ kit, at: { board: [x, y, z] }, hands, size, w, t, task }: Drawing) {
   const spin = (task.end ? 0 : 1) * w * 3
   kit.put('gadget', [x + 0.06, y, z], { scale: size, turn: [0, Math.PI, 0] })
   kit.put('gear.big', [x - 0.02, y + 0.6 * size, z], { scale: size, turn: [0, 0, spin] })
@@ -167,7 +168,9 @@ const KEEP = 400
 /** Work that the dark cut short stays where it was until the lights are back. */
 function keptUntil(task: Task, blackouts: SceneState['blackouts']) {
   if (!task.end) return null
-  if (task.end.how !== 'cut') return task.tool === 'fetch' && task.end.how === 'done' ? task.end.at + 160 : task.end.at + 60
+  if (task.end.how === 'done' && whereIs(task.tool) === 'pantry') return task.end.at + (lookOfTool(task.tool) === 'fetch' ? 160 : 1900)
+  if (task.end.how === 'done' && lookOfTool(task.tool) === 'ladder') return task.end.at + 6000
+  if (task.end.how !== 'cut') return task.end.at + 60
   const outage = blackouts.find((b) => Math.abs(b.from - task.end!.at) < 60)
   return outage ? (outage.to === null ? null : outage.to + 100) : task.end.at + 60
 }
@@ -181,7 +184,7 @@ export function drawTasks(kit: Kit, at: StationLayout, station: Station, hands: 
     const size = presence(t, task.at, until)
     if (size <= 0.01) continue
     const s = Math.min(t, task.end?.at ?? Infinity) - task.at
-    const draw = DRAW[task.tool] ?? generic
+    const draw = DRAW[lookOfTool(task.tool)] ?? generic
     draw({ kit, at, hands, task, t, frame, size, k: clamp(s / Math.max(1, task.ms)), w: s / 1000, dark: dark !== null })
   }
 }

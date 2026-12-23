@@ -57,7 +57,7 @@ function Replay({ day, recording }: { day: DayInfo; recording: Recording }) {
       </TopBar>
       <div className="replay-body">
         <div className="replay-main">
-          <StageView place={day.place} feed={feed} />
+          <StageView place={day.place} day={day.id} feed={feed} />
           <div className="player panel">
             <div className="row">
               <button className="button main small play" onClick={() => play(speed ? 0 : 1)}>{speed ? 'Pause' : 'Play'}</button>

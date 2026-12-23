@@ -34,6 +34,7 @@ export function fit(points: readonly Vec[], view: View, aspect: number, margin =
   return { target, distance }
 }
 
+/** Turning stops before a wall gets in the way. A view from the left mirrors this. */
 export const LIMITS = { azimuth: [-0.45, 0.72], polar: [-0.3, 0.27], zoom: [0.5, 1.25] } as const
 
 export class CameraRig {
@@ -44,13 +45,15 @@ export class CameraRig {
   private closed: Shot | null = null
   private close: Shot | null = null
   private near = 0
+  /** How far the camera is from what it looks at. */
+  distance = 28
   private size = ''
   private first = true
 
   constructor(private readonly view: View, private readonly layout: Layout) {}
 
   turn(azimuth: number, polar: number) {
-    this.turned.azimuth = clamp(this.turned.azimuth + azimuth, ...LIMITS.azimuth)
+    this.turned.azimuth = this.view.azimuth < 0 ? -clamp(-this.turned.azimuth - azimuth, ...LIMITS.azimuth) : clamp(this.turned.azimuth + azimuth, ...LIMITS.azimuth)
     this.turned.polar = clamp(this.turned.polar + polar, ...LIMITS.polar)
   }
   zoom(factor: number) { this.turned.zoom = clamp(this.turned.zoom * factor, ...LIMITS.zoom) }
@@ -59,14 +62,18 @@ export class CameraRig {
   private resize(width: number, height: number) {
     if (this.size === `${width}x${height}`) return
     this.size = `${width}x${height}`
-    this.whole = fit(this.view.frame, this.view, width / height)
-    this.close = fit(this.view.core, this.view, width / height, 0.09)
-    this.closed = width / height > 2 ? fit([...this.view.core, ...this.view.sign], this.view, width / height, 0.06) : this.whole
-    // A small window shows the counter, a big one the whole building.
-    this.near = 1 - 0.9 * clamp((Math.min(width, height * 1.7) - 560) / 620)
+    const { frame, core, sign } = this.view, aspect = width / height
+    this.whole = fit(frame, this.view, aspect, 0.07)
+    const signed = fit([...core, ...sign], this.view, aspect, 0.07)
+    // A small window shows the counter. With more room the sign joins, and then the whole building.
+    // There is nothing in between, or the sign would lose its top.
+    const size = Math.min(width, height * 1.7)
+    this.close = size < 640 ? fit(core, this.view, aspect, 0.09) : signed
+    this.closed = aspect > 2 ? signed : this.whole
+    this.near = 1 - 0.9 * clamp((size - 640) / 540)
   }
 
-  /** Without an open diner there is no action to be near, so the sign shows too. */
+  /** Without an open diner there is no action to be near, so the sign shows too. When the day is over, everybody takes a step back. */
   update(camera: THREE.PerspectiveCamera, width: number, height: number, scene: SceneState, dt: number, calm: boolean, open: boolean) {
     this.resize(width, height)
     const { shown, turned, close } = this
@@ -74,7 +81,7 @@ export class CameraRig {
     if (!whole || !close) return
     const busy = scene.stations.flatMap((s, i) => (running(s.tasks).length ? [this.layout.stations[i]!.home.x] : []))
     const middle = busy.length ? busy.reduce((a, b) => a + b, 0) / busy.length : 0.3
-    const goal = { ...turned, lean: calm ? 0 : (middle - 0.3) * 0.14, push: calm ? 1 : scene.power.state === 'off' ? 0.965 : busy.length ? 0.985 : 1, near: open || height < 340 ? this.near : 0 }
+    const goal = { ...turned, lean: calm ? 0 : (middle - 0.3) * 0.14, push: calm ? 1 : scene.power.state === 'off' ? 0.965 : busy.length ? 0.985 : 1, near: (open && !(scene.over && width > 640)) || height < 340 ? this.near : 0 }
     for (const key of Object.keys(goal) as (keyof typeof goal)[]) {
       const speed = key === 'lean' || key === 'push' || key === 'near' ? 0.9 : 10
       shown[key] = this.first || (calm && speed > 1) ? goal[key] : mix(shown[key], goal[key], 1 - Math.exp(-dt * speed))
@@ -85,6 +92,7 @@ export class CameraRig {
     const target = whole.target.clone().lerp(close.target, near)
     target.x += shown.lean
     const distance = mix(whole.distance, close.distance, shown.near) * shown.zoom * shown.push
+    this.distance = distance
     camera.position.copy(target).addScaledVector(direction(this.view.azimuth + shown.azimuth, this.view.polar + shown.polar), distance)
     camera.lookAt(target)
     camera.fov = this.view.fov

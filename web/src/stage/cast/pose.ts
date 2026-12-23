@@ -1,30 +1,14 @@
 /** How a robot stands. Every pose follows from an act and the diner's time. */
 import { arch, clamp, ease, mix, mixAngle, mixVec, type Vec } from '../kit/math.ts'
-import type { Layout, Spot, StationLayout } from '../places/layout.ts'
+import { COUNTER, type Layout, type StationLayout } from '../places/layout.ts'
+import { lookOfTool } from './tools.ts'
 import type { Station, Task } from '../timeline.ts'
+import { from, left, right, type Part, type Pose } from './body.ts'
+import { DESK_POSES } from './desk-work.ts'
 import { actAt, actsOf, type Act } from './acts.ts'
-
-export type Pose = {
-  x: number; z: number; yaw: number
-  /** Body: up and down, forward, sideways. */
-  lift: number; lean: number; roll: number
-  headYaw: number; headPitch: number; headRoll: number
-  /** Hands, seen from the robot: x to its left, y up, z forward. */
-  lx: number; ly: number; lz: number
-  rx: number; ry: number; rz: number
-}
-type Part = Partial<Omit<Pose, 'x' | 'z' | 'yaw'>>
 
 const REST: Omit<Pose, 'x' | 'z' | 'yaw'> = { lift: 0, lean: 0, roll: 0, headYaw: 0, headPitch: 0, headRoll: 0, lx: 0.66, ly: 0.68, lz: 0.16, rx: -0.66, ry: 0.68, rz: 0.16 }
 const POSE_MS = 240
-
-const left = ([lx, ly, lz]: Vec): Part => ({ lx, ly, lz })
-const right = ([rx, ry, rz]: Vec): Part => ({ rx, ry, rz })
-/** A point of the room, seen from a robot at this spot. */
-export function from({ x, z, yaw }: Spot, [px, py, pz]: Vec): Vec {
-  const dx = px - x, dz = pz - z, c = Math.cos(yaw), s = Math.sin(yaw)
-  return [dx * c - dz * s, py - 0.05, dx * s + dz * c]
-}
 
 /** When a served plate touches the counter, counted from the start of the task. */
 export function landMs(station: Station, task: Task) {
@@ -43,7 +27,7 @@ function working(task: Task, t: number, { station, at, calm }: Scene): Part {
   const w = s / 1000
   const beat = (speed: number) => Math.abs(Math.sin(w * speed))
   const puzzled = task.kind === 'again' ? 0.24 : 0
-  switch (task.tool) {
+  switch (lookOfTool(task.tool)) {
     case 'chop': {
       const board = from(at.home, at.board)
       const hit = beat(calm ? 6 : 10)
@@ -75,6 +59,8 @@ function working(task: Task, t: number, { station, at, calm }: Scene): Part {
         rx: mix(mix(mix(-0.34, -0.55, back), bell[0], reach), -0.62, listen), ry: mix(1.5, 1.72 - arch((ring - 220) / 130) * 0.12, reach) + 0.42 * listen, rz: mix(mix(mix(1.43, 0.7, back), bell[2] - 0.05, reach), 0.3, listen),
       }
     }
+    case 'file':
+    case 'cards':
     case 'fetch': {
       const handle = from(at.pantry, at.pantryHandle)
       if (task.show.problem === 'stuck') {
@@ -120,6 +106,8 @@ function working(task: Task, t: number, { station, at, calm }: Scene): Part {
       return { headPitch: 0.3, headRoll: puzzled, ...right([till[0] - 0.16, 1.68 + tap(0), till[2] - 0.2]), ...left([till[0] + 0.16, 1.68 + tap(Math.PI), till[2] - 0.2]) }
     }
     default: {
+      const own = DESK_POSES[lookOfTool(task.tool)]
+      if (own) { const part = own({ at, k, w, calm, task }); return puzzled ? { ...part, headRoll: (part.headRoll ?? 0) + puzzled } : part }
       const box = from(at.home, at.board)
       const a = w * (calm ? 4 : 8)
       return { lean: 0.08, headPitch: 0.26, headRoll: puzzled, lift: calm ? 0 : Math.sin(a) * 0.015, ...right([box[0] - 0.52, 1.86 + Math.sin(a) * 0.17, box[2] - 0.05 + Math.cos(a) * 0.17]), ...left([box[0] + 0.3, 1.88, box[2] - 0.1]) }
@@ -159,25 +147,35 @@ function idle({ station, layout, at, calm }: Scene, robot: number, t: number): P
   const [cx, , cz] = layout.chef.at
   const toCat = Math.atan2(cx - at.home.x, cz - at.home.z)
   const hope = asking && !calm ? Math.abs(Math.sin((t - asking.from) / 520)) * 0.03 : 0
-  const hand = (side: number): Vec => mixVec(mixVec([side * REST.lx, REST.ly, REST.lz], [side * 0.42, 1.42, 0.62], host), [side * 0.16, 1.22, 0.5], wait)
+  const hand = (side: number): Vec => mixVec(mixVec([side * REST.lx, REST.ly, REST.lz], [side * 0.42, 1.42 - (COUNTER - layout.top), 0.62], host), [side * 0.16, 1.22, 0.5], wait)
   return {
     yaw: toCat * 0.55 * wait, headYaw: toCat * 0.4 * wait + (robot - 1) * -0.1 * (1 - host), headPitch: 0.04 * host, lean: 0.06 * host * (1 - wait), lift: hope * wait,
     ...left(hand(1)), ...right(hand(-1)),
   }
 }
 
+/** Hands and eyes go down with the table. */
+function lowered(part: Part, by: number): Part {
+  if (!by) return part
+  return { ...part, lean: (part.lean ?? 0) + by * 0.2, headPitch: (part.headPitch ?? 0) + by * 0.25, ly: (part.ly ?? REST.ly) - by * (part.ly === undefined ? 0 : 1), ry: (part.ry ?? REST.ry) - by * (part.ry === undefined ? 0 : 1) }
+}
+const IN_THE_AIR = new Set(['think', 'card', 'phone', 'score', 'greet', 'ladder'])
+/** Thinking, cheering and being sorry are done with the hands in the air. */
+const atTable = ({ kind, where, task }: Act) => where === 'home' && !!task && !IN_THE_AIR.has(lookOfTool(task.tool)) && (kind === 'work' || (task.end?.how !== 'failed' && (lookOfTool(task.tool) !== 'serve' || !!task.show.returned)))
+
 const target = (act: Act, t: number, scene: Scene, robot: number): Pose => {
   const spot = scene.at[act.where]
   const base = { ...REST, ...spot }
-  if (act.kind === 'work') return { ...base, ...working(act.task, t, scene) }
-  if (act.kind === 'after') return { ...base, ...(act.task.end?.how === 'failed' && { yaw: spot.yaw * 0.3 }), ...afterwards(act as Act & { kind: 'after' }, t, scene) }
+  const drop = atTable(act) ? COUNTER - scene.layout.top : 0
+  if (act.kind === 'work') return { ...base, ...lowered(working(act.task, t, scene), drop) }
+  if (act.kind === 'after') return { ...base, ...(act.task.end?.how === 'failed' && { yaw: spot.yaw * 0.3 }), ...lowered(afterwards(act as Act & { kind: 'after' }, t, scene), drop) }
   // Whoever stood at the stove turns around in the dark.
   if (act.kind === 'dark') return { ...base, yaw: mixAngle(spot.yaw, 0.35, ease((t - act.at - 900) / 700)), ...inTheDark(t - act.at, robot) }
   return { ...base, ...idle(scene, robot, t) }
 }
 
 function walkMs(act: Act) {
-  if (act.kind === 'dark') return 1
+  if (act.kind === 'dark') return 420
   if (act.task?.tool === 'serve') return Math.min(480, act.task.ms * 0.36)
   return act.task ? Math.min(460, Math.max(200, act.task.ms * 0.35)) : 480
 }
@@ -202,7 +200,7 @@ export function poseAt(station: Station, robot: number, layout: Layout, blackout
     for (const key of Object.keys(REST) as (keyof typeof REST)[]) mixed[key] = mix(was[key], goal[key], pose)
     mixed.x = mix(was.x, goal.x, walk)
     mixed.z = mix(was.z, goal.z, walk)
-    mixed.yaw = mixAngle(was.yaw, goal.yaw, act.kind === 'dark' ? pose : walk)
+    mixed.yaw = mixAngle(was.yaw, goal.yaw, walk)
     return mixed
   }
   const act = acts[n]!

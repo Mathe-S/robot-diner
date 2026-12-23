@@ -1,14 +1,11 @@
 /** What each robot is busy with, as a list of acts in time. Pure, and made again only when the facts change. */
 import type { Station, Task } from '../timeline.ts'
 import type { SceneState } from '../timeline.ts'
+import { whereIs, type Where } from './tools.ts'
 
-export type Where = 'home' | 'stove' | 'pantry'
 export type Act =
   | { at: number; kind: 'idle' | 'dark'; where: Where; task: null }
   | { at: number; kind: 'work' | 'after'; where: Where; task: Task }
-
-const WHERE: Record<string, Where> = { fry: 'stove', fetch: 'pantry' }
-export const whereIs = (tool: string): Where => WHERE[tool] ?? 'home'
 
 /** How long a robot holds the last pose of a task before it goes back to waiting. */
 function restMs(task: Task) {
@@ -51,7 +48,7 @@ export function actsOf(station: Station, blackouts: SceneState['blackouts']): Ac
   }
   for (const { from, to } of blackouts) {
     // After the endings of the same moment, so the dark has the last word.
-    turns.push({ at: from, order: 2, run: () => { push({ at: from, kind: 'dark', where: acts.at(-1)!.where, task: null }); idleAt = null } })
+    turns.push({ at: from, order: 2, run: () => { const where = idleAt !== null && idleAt < from ? 'home' : acts.at(-1)!.where; push({ at: from, kind: 'dark', where, task: null }); idleAt = null } })
     if (to !== null) turns.push({ at: to, order: -1, run: () => push({ at: to, kind: 'idle', where: 'home', task: null }) })
   }
   turns.sort((a, b) => a.at - b.at || a.order - b.order)

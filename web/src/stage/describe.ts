@@ -8,6 +8,11 @@ export type Line = { at: number; text: string; tone: Tone }
 const WORK: Record<string, string> = {
   chop: 'chops', fry: 'starts frying', serve: 'serves a plate', fetch: 'goes to the pantry', toast: 'makes toast', drinks: 'pours the drinks',
   invent: 'invents a dish', think: 'thinks', book: 'looks in the guest book', allergens: 'checks the allergens', bill: 'makes the bill',
+  look: 'checks what the table still needs', grill: 'puts something on the grill', oven: 'puts something in the oven', ladder: 'climbs the ladder to decorate',
+  roast: 'puts a roast in the oven', 'set-alarm': 'sets an alarm', morning: 'sees the next morning begin', calendar: 'looks up the date', drone: 'sends the drone with bread', 'next-please': 'calls the next guest', leave: 'waits',
+  search: 'looks for a recipe card in the cellar', greet: 'says hello', listen: 'listens', hear: 'listens', ask: 'asks the guest', mona: 'calls Mona', print: 'prints a ticket', stop: 'stops the line', 'open-menu': 'opens a private menu', record: 'writes it down', note: 'writes a note', 'read-card': 'reads the recipe card', ring: 'makes a phone call', taste: 'tastes the dish', card: 'fills in the score card',
+  cook: 'starts cooking', 'open-file': 'opens the file', 'take-order': 'takes the order', season: 'adds the salt', bake: 'bakes', deliver: 'delivers the dish',
+  'read-label': 'reads a label', 'find-replacement': 'looks for something else to use', sign: 'signs the verdict', 'pay-back': 'gives the money back', 'cool-box': 'takes a sandwich from the cool box',
 }
 const MOODS = { happy: 'is happy', sad: 'is sad', confused: 'is confused', heart: 'is delighted' }
 

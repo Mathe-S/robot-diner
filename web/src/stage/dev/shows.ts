@@ -114,8 +114,78 @@ export const shows: Record<string, Timed[]> = {
   /** Tools the stage has never heard of. */
   unknown: script((s) => {
     s.add(0, { type: 'open', guests: 3 })
-    for (let r = 0; r < 3; r++) { s.seat(200, r, NAMES[r + 5]!, r + 10); s.use(1600, r, ['weigh', 'phone', 'deliver'][r]!, 4000, { kind: r === 1 ? 'again' : 'ok' }) }
+    for (let r = 0; r < 3; r++) { s.seat(200, r, NAMES[r + 5]!, r + 10); s.use(1600, r, ['weigh', 'juggle', 'polish'][r]!, 4000, { kind: r === 1 ? 'again' : 'ok' }) }
     s.add(3000, { type: 'mood', robot: 0, who: 'guest', mood: 'heart' })
     s.add(3000, { type: 'mood', robot: 2, who: 'robot', mood: 'confused' })
+  }),
+  /** Day 6: hello, a thought, a note in the book. */
+  regulars: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    ;['Omar', 'Lena', 'Ravi'].forEach((name, r) => {
+      s.seat(200, r, name, r + 2, r ? 'The usual, please.' : "Hi, I'm Omar. The curry, please. That's my usual.")
+      s.use(1500 + r * 300, r, 'greet', 700); s.use(2300 + r * 300, r, 'listen', 900); s.use(3300 + r * 300, r, 'note', 1500, { show: { text: 'usual: curry' } }); s.plate(5200 + r * 300, r, 1, 'curry'); s.use(5200 + r * 300, r, 'serve', 1100)
+      s.leave(6900 + r * 300, r, r !== 1)
+    })
+  }),
+  /** Day 11: a card, a pan and a phone. */
+  office: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    ;['pancakes', 'eggs', 'burger'].forEach((name, r) => {
+      s.seat(200, r, name, r)
+      s.use(2400 + r * 500, r, 'read-card', 1000); s.use(3400 + r * 500, r, 'fry', 1900, { kind: r === 1 ? 'bad' : 'ok', show: { state: r === 1 ? 'burnt' : 'right' } }); s.plate(5300 + r * 500, r, 1, name); s.use(5300 + r * 500, r, 'ring', 1100)
+      s.leave(7000 + r * 500, r, r !== 1)
+    })
+  }),
+  /** Day 12: the panel tastes and gives a score. */
+  panel: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    ;['curry', 'lasagna', 'pancakes'].forEach((dish, r) => {
+      s.seat(200, r, dish, r, r === 1 ? 'My best one yet.' : undefined)
+      s.use(2400 + r * 400, r, 'taste', 1500, { show: { dish, empty: r === 2 } }); s.use(3900 + r * 400, r, 'card', 1300, { kind: r ? 'ok' : 'ok', show: { score: r === 2 ? null : [0.8, 0.35][r], skipped: r === 2 } })
+      s.add(5300 + r * 400, { type: 'chef', robot: r, state: r === 1 ? 'no' : 'yes', note: r === 1 ? '0.6' : undefined }); s.leave(5600 + r * 400, r, r !== 1)
+    })
+  }),
+  /** Days 13 to 15: files, salt, the oven, a parcel, labels and a stamp. */
+  files: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    s.seat(200, 0, 'pancakes', 0, 'My dinner tasted like cake.'); s.seat(200, 1, 'folder 2', 4, 'Four dinners, please.'); s.seat(200, 2, 'soup chef', 7, 'We need a soup chef.')
+    s.use(2400, 0, 'open-file', 1200); s.use(3700, 0, 'season', 1200); s.use(4900, 0, 'bake', 1500); s.use(6400, 0, 'deliver', 1000)
+    s.use(2400, 1, 'read-label', 1200); s.use(3600, 1, 'find-replacement', 1300); s.use(4900, 1, 'cook', 1300); s.use(6300, 1, 'sign', 1000, { show: { verdict: 'passed' } })
+    s.use(2400, 2, 'cook', 900, { kind: 'bad', show: { problem: 'walks out' }, failed: 'Marco walked out.' }); s.use(4200, 2, 'cook', 900); s.power(7600, 'warn'); s.power(8200, 'off'); s.power(11500, 'on')
+    s.leave(12000, 0, true); s.leave(12200, 1, true); s.leave(12400, 2, true)
+  }),
+  /** Week 4: the truck and what is still to come. */
+  town: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    ;['Mina', 'Tom', 'Gerda'].forEach((name, r) => s.seat(200, r, name, r + 5, r === 1 ? 'Two tacos, please!' : undefined))
+    s.use(2600, 0, 'cook', 1600); s.use(2600, 1, 'cool-box', 1500); s.use(2600, 2, 'check-badge', 1500)
+    s.use(4300, 0, 'schedule', 1500); s.use(4300, 1, 'pay-back', 1500); s.use(4300, 2, 'call-truck', 1500)
+    s.plate(6000, 0, 1, 'tacos'); s.use(6000, 0, 'serve', 1000); s.plate(6200, 1, 1, 'burger'); s.use(6200, 1, 'serve', 1000); s.plate(6400, 2, 1, 'noodles'); s.use(6400, 2, 'serve', 1000)
+    s.leave(7600, 0, true); s.leave(7800, 1, true); s.leave(8000, 2, true)
+    s.add(9500, { type: 'over', report: { goals: [true, true, true] } })
+  }),
+  /** Day 7: a card from the cellar. Day 17: the line to the kitchen drops. */
+  search: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    ;['Ana', 'Omar', 'Nora'].forEach((name, r) => s.seat(200, r, name, r + 1, r === 2 ? 'One curry, please.' : 'How long do you steam the pudding?'))
+    s.use(2600, 0, 'search', 1500, { show: { cards: ['Pudding 1998', 'Curry 2001', 'Bread 2020'] } }); s.use(2900, 1, 'search', 1500, { show: { cards: ['Dumplings 1974'] } })
+    s.use(2600, 2, 'cook', 1600, { show: { dish: 'curry', line: 'dropped' } }); s.add(4200, { type: 'mood', robot: 2, who: 'robot', mood: 'confused' })
+    s.add(4600, { type: 'say', robot: 0, who: 'robot', text: 'Ninety minutes.' }); s.plate(4900, 1, 1, 'dumplings'); s.plate(7600, 1, 1, 'satay'); s.plate(6600, 2, 1, 'sandwich'); s.use(5700, 2, 'cool-box', 900)
+    s.leave(6600, 0, true); s.leave(10800, 1, true); s.leave(9600, 2, true)
+  }),
+  /** Day 18: a slow roast, an alarm, a morning and a drone. */
+  delivery: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    ;['Mayor Aiko', 'Mayor Lars', 'Mayor Ines'].forEach((name, r) => s.seat(200, r, name, r + 8))
+    for (let r = 0; r < 3; r++) { s.use(2600, r, 'roast', 6000, { show: { dish: ['roast lamb', 'roast duck', 'lasagna'][r] } }); s.use(2900 + r * 200, r, 'set-alarm', 1300); s.use(4400 + r * 200, r, 'morning', 1000, { show: { town: 'Oslo' } }); s.use(5500 + r * 200, r, 'calendar', 600); s.use(6200 + r * 200, r, 'drone', 1300); s.plate(8600, r, 1, 'roast lamb') }
+    for (let r = 0; r < 3; r++) s.leave(11000 + r * 200, r, true)
+  }),
+  /** Day 16: the grill, the oven and the ladder. */
+  crew: script((s) => {
+    s.add(0, { type: 'open', guests: 3 })
+    ;['Ana', 'Omar', 'Mia'].forEach((name, r) => s.seat(200, r, name, r + 4))
+    s.use(2600, 0, 'ladder', 1600, { show: { what: 'three balloons' } }); s.use(2600, 1, 'ladder', 1600, { show: { what: 'a lantern' } }); s.use(2600, 2, 'grill', 1600)
+    s.use(4400, 0, 'look', 900); s.use(4400, 1, 'oven', 1500); s.use(4400, 2, 'ladder', 1600, { show: { what: 'flowers' } })
+    for (let r = 0; r < 3; r++) s.leave(7600 + r * 200, r, true)
   }),
 }

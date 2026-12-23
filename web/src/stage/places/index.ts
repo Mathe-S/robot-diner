@@ -1,6 +1,9 @@
 import type { PlaceId } from '../../../../shared/types.ts'
+import { diningRoom } from './dining-room.ts'
 import { kitchen } from './kitchen.ts'
+import { office } from './office.ts'
 import type { Place } from './place.ts'
+import { town } from './town.ts'
 
-/** The other places are later work. Until then everybody meets in the kitchen. */
-export const PLACES: Record<PlaceId, Place> = { kitchen, 'dining-room': kitchen, office: kitchen, town: kitchen }
+/** Every week has its own place. */
+export const PLACES: Record<PlaceId, Place> = { kitchen, 'dining-room': diningRoom, office, town }

@@ -236,6 +236,8 @@ export function createSound({ on: start = true }: { on?: boolean } = {}): Sound 
     deliver: () => { rustle(1500, 0.12, 0.04); blip(200, 90, 0.1, 'triangle', 0.045, 0.2) },
     greet: () => { blip(560, 760, 0.12, 'sine', 0.035); blip(760, 900, 0.14, 'sine', 0.03, 0.13) },
     clock: (s) => { each(Math.round(s * 4), (i) => blip(i % 2 ? 1500 : 1800, 1400, 0.025, 'square', 0.012, i * 0.25)); each(4, (i) => blip(2100, 2080, 0.06, 'triangle', 0.02, s * 0.82 + i * 0.07)) },
+    drone: (s) => { blip(140, 300, s, 'sawtooth', 0.012); blip(146, 308, s, 'sawtooth', 0.01) },
+    ladder: () => each(4, (i) => blip(190 + i * 35, 120 + i * 35, 0.07, 'square', 0.022, i * 0.14)),
     'cool-box': () => { rustle(900, 0.12, 0.05); rustle(5200, 0.5, 0.018, 0.12) },
   }
 

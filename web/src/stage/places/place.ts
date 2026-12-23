@@ -3,9 +3,10 @@ import type { Frame } from '../kit/frame.ts'
 import type { Kit } from '../kit/kit.ts'
 import type { LampSpot, Mood } from '../kit/lights.ts'
 import type { Vec } from '../kit/math.ts'
+import type { Air } from '../kit/weather.ts'
 import type { Layout } from './layout.ts'
 
-/** The camera shows all `frame` points on a wide stage, and at least the `core` points on a small one. `sign` joins them in a low, wide window behind a menu. */
+/** The camera shows all `frame` points on a wide stage, and at least the `core` points on a small one. `sign` joins them when there is room: the name of the place, or its roof. */
 export type View = { azimuth: number; polar: number; fov: number; frame: readonly Vec[]; core: readonly Vec[]; sign: readonly Vec[]; target: Vec }
 
 export type BuiltPlace = {
@@ -21,6 +22,7 @@ export type Place = {
   mood: Mood
   lamps: LampSpot[]
   view: View
-  rain: { x: number; z: number } | null
+  /** Rain, dust in the sun, paper at a festival. */
+  air: (() => Air) | null
   build(kit: Kit): BuiltPlace
 }

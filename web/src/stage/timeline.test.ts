@@ -65,6 +65,11 @@ describe('the timeline', () => {
     expect(state.stations[2].tasks.at(-1)!.show.returned).toBe(true)
   })
 
+  it('brings a new dish when the count stays the same', () => {
+    const plate = (at: number, what: string) => ({ at, event: { type: 'plate' as const, robot: 0, plates: 1, what } })
+    const events: Timed[] = [{ at: 0, event: { type: 'seat', robot: 0, ticket: 'a', name: 'Omar', look: 1 } }, plate(100, 'curry'), plate(4000, 'satay')]
+    expect(stateAt(events, 5000).stations[0].guest?.plates.map((p) => p.what)).toEqual(['satay'])
+  })
   it('gives every pan its own burner and frees it again', () => {
     const early = running(stateAt(shows.rush!, 1600).stations[0].tasks)
     expect(early.map((task) => [task.tool, task.slot])).toEqual([['fry', 0], ['fry', 1], ['fry', 2], ['drinks', 0]])

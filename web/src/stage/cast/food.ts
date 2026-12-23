@@ -77,6 +77,45 @@ const FOODS: Record<string, (s: Shape) => void> = {
     s.ball(0.13, '#e2543f', [0, 0.08, 0], { scale: [1, 0.7, 1.7], ...GLOSS })
     for (const side of [-1, 1]) s.ball(0.075, '#e2543f', [side * 0.2, 0.08, 0.18], { scale: [0.8, 0.6, 1.4], ...GLOSS })
   },
+  satay: (s) => {
+    s.ball(0.13, '#c9803a', [0.16, 0.05, 0.12], { scale: [1, 0.5, 1], ...GLOSS })
+    for (let i = 0; i < 3; i++) { const z = -0.14 + i * 0.1; s.box(0.6, 0.018, 0.018, '#e0c090', [0, 0.08, z], { turn: [0, 0.12, 0] }); for (const x of [-0.17, -0.06, 0.05]) s.ball(0.055, i % 2 ? '#a4602f' : '#b9713a', [x, 0.08, z - x * 0.12], { scale: [1, 0.8, 0.9] }) }
+  },
+  lasagna: (s) => {
+    for (let i = 0; i < 5; i++) s.box(0.42, 0.05, 0.32, i % 2 ? '#c8452f' : '#f3d490', [0, 0.04 + i * 0.05, 0], { round: 0 })
+    s.box(0.44, 0.03, 0.34, '#ffc94f', [0, 0.28, 0], { round: 0 }).ball(0.04, '#5f9f4a', [0.03, 0.31, 0.02], { scale: [1.6, 0.5, 1] })
+  },
+  tacos: (s) => {
+    for (const z of [-0.13, 0.02, 0.17]) {
+      s.tube(0.17, 0.17, 0.08, '#f0c25a', [0, 0.1, z], { turn: [Math.PI / 2, 0, 0], sides: 18 })
+      for (let i = 0; i < 4; i++) s.ball(0.045, ['#8fce62', '#d2485f', '#7a3f31', '#8fce62'][i]!, [-0.1 + i * 0.068, 0.26 - Math.abs(i - 1.5) * 0.025, z])
+    }
+  },
+  sandwich: (s) => {
+    for (const side of [-1, 1]) s.with((half) => { half.box(0.3, 0.05, 0.22, '#e8b265', [0, 0.04, 0], { round: 0 }).box(0.32, 0.03, 0.24, '#8fce62', [0, 0.085, 0]).box(0.3, 0.03, 0.22, '#ffc03d', [0, 0.115, 0]).box(0.3, 0.05, 0.22, '#f0cf94', [0, 0.155, 0], { round: 0 }) }, [side * 0.05, 0, side * 0.13], side * 0.2)
+  },
+  pizza: (s) => {
+    s.tube(0.31, 0.31, 0.045, '#d8924a', [0, 0.04, 0]).tube(0.27, 0.27, 0.05, '#ffc94f', [0, 0.045, 0])
+    for (let i = 0; i < 7; i++) s.tube(0.045, 0.045, 0.015, '#c8452f', [Math.cos(i * 2.4) * 0.08 * Math.sqrt(i), 0.075, Math.sin(i * 2.4) * 0.08 * Math.sqrt(i)], { sides: 9 })
+  },
+  roast: (s) => {
+    s.ball(0.21, '#a4602f', [0, 0.12, 0], { scale: [1.25, 0.75, 0.85], ...GLOSS }).tube(0.035, 0.035, 0.2, '#fffaf0', [0.32, 0.17, 0], { turn: [0, 0, -1.2] }).ball(0.055, '#fffaf0', [0.42, 0.21, 0])
+    for (const [x, z, c] of [[-0.18, 0.2, '#f0cf94'], [0, 0.24, '#f08a3c'], [0.17, 0.2, '#8fce62']] as const) s.ball(0.065, c, [x, 0.05, z])
+  },
+  fish: (s) => {
+    s.ball(0.2, '#f09a7a', [-0.04, 0.08, 0], { scale: [1.35, 0.42, 0.7], ...GLOSS }).cone(0.12, 0.17, '#f09a7a', [0.29, 0.08, 0], { turn: [0, 0, Math.PI / 2], sides: 8, scale: [1, 1, 0.4] }).ball(0.02, '#2a2446', [-0.22, 0.14, 0.06])
+    s.tube(0.08, 0.08, 0.02, '#ffe27a', [0.02, 0.18, 0.02], { turn: [0.2, 0, 0.1] }).ball(0.05, '#8fce62', [0.1, 0.05, 0.2]).ball(0.045, '#8fce62', [0, 0.05, 0.22])
+  },
+  salad: bowl('#8fce62', ['#d2485f', '#68b35b', '#ffe49a', '#68b35b', '#d2485f']),
+  sundae: (s) => {
+    s.tube(0.16, 0.08, 0.2, '#cfe9f5', [0, 0.12, 0], GLOSS)
+    ;['#ff9fb6', '#fff3dc', '#a4704f'].forEach((c, i) => s.ball(0.11, c, [(i - 1) * 0.09, 0.27 + (i % 2) * 0.09, 0]))
+    s.ball(0.04, '#d2485f', [0, 0.48, 0], GLOSS)
+  },
+  cake: (s) => {
+    s.tube(0.24, 0.24, 0.11, '#7a4a38', [0, 0.07, 0]).tube(0.24, 0.24, 0.03, '#fffaf0', [0, 0.14, 0]).tube(0.24, 0.24, 0.1, '#7a4a38', [0, 0.2, 0]).tube(0.25, 0.25, 0.03, '#ff9fb6', [0, 0.26, 0], GLOSS)
+    for (let i = 0; i < 5; i++) s.ball(0.035, '#d2485f', [Math.cos(i * 1.257) * 0.17, 0.29, Math.sin(i * 1.257) * 0.17])
+  },
   dish: (s) => {
     s.ball(0.2, '#e8b265', [-0.05, 0.05, 0], { scale: [1, 0.6, 1] }).ball(0.09, '#8fce62', [0.17, 0.05, 0.1]).ball(0.08, '#8fce62', [0.2, 0.05, -0.04]).ball(0.07, '#d2485f', [0.06, 0.05, 0.19], GLOSS)
   },
@@ -88,6 +127,10 @@ export function foodFor(what: string) {
   const name = what.toLowerCase()
   if (name.includes('toastie')) return 'toastie'
   if (name === 'egg') return 'eggs'
+  if (/\b(roast|lamb|duck|goose|goat|beef|brisket|picanha|ham|chicken|pork|turkey)\b/.test(name)) return 'roast'
+  if (/salmon|\bcod\b|trout|tuna/.test(name)) return 'fish'
+  if (name.includes('pasta')) return 'noodles'
+  if (name.includes('quiche')) return 'pie'
   return NAMES.find((food) => name.includes(food.replace(/s$/, ''))) ?? 'dish'
 }
 

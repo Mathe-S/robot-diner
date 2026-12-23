@@ -5,6 +5,8 @@ import type { Vec } from './math.ts'
 export type LampSpot = { at: Vec; aim: Vec }
 export type Mood = {
   background: string
+  /** The same view while the power is out. */
+  backgroundDark: string
   sky: string
   ground: string
   /** The one light that throws shadows. */
@@ -12,6 +14,15 @@ export type Mood = {
   skyLit: number
   skyDark: number
   lamp: string
+  /** How strong the lamps are, and how much of their light hangs in the air. */
+  lampLit: number
+  beam: number
+  /** What metal and enamel reflect, and how strongly: with and without power. */
+  shine: { color: string; lit: number; dark: number }
+  /** A thin edge of light around everything, with and without power. */
+  rim: { color: Vec; lit: number; dark: number }
+  /** One soft flash of lightning when the lights go out. */
+  thunder: boolean
 }
 
 function beamGeometry(top: number, bottom: number, height: number) {
@@ -87,10 +98,10 @@ export class Lights {
     this.moon.intensity = mood.moon.dark + (mood.moon.lit - mood.moon.dark) * lit + flash * 3
     this.lamps.forEach((lamp, i) => {
       const k = lit * (each[i] ?? 1)
-      lamp.intensity = 46 * k
-      this.beams.setColorAt(i, this.tint.set(mood.lamp).multiplyScalar(k))
+      lamp.intensity = mood.lampLit * k
+      this.beams.setColorAt(i, this.tint.set(mood.lamp).multiplyScalar(k * mood.beam))
     })
-    this.beams.visible = lit > 0.02
+    this.beams.visible = lit > 0.02 && mood.beam > 0
     this.beams.instanceColor!.needsUpdate = true
   }
 
@@ -103,9 +114,9 @@ export class Lights {
 }
 
 /** A small painted world for reflections, so metal and enamel have something to shine with. */
-export function reflections(renderer: THREE.WebGLRenderer) {
+export function reflections(renderer: THREE.WebGLRenderer, around: string) {
   const room = new THREE.Scene()
-  room.background = new THREE.Color('#2b2950')
+  room.background = new THREE.Color(around)
   const panel = (color: string, bright: number, size: Vec, at: Vec) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(bright) }))
     mesh.position.set(...at)

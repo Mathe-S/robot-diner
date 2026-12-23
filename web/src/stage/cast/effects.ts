@@ -4,7 +4,15 @@ import type { Kit } from '../kit/kit.ts'
 import { arch, clamp, ease, pop, random, type Vec } from '../kit/math.ts'
 import type { StationLayout } from '../places/layout.ts'
 import type { Station } from '../timeline.ts'
-import { whereIs } from './acts.ts'
+import { whereIs } from './tools.ts'
+
+/** Steam from a hot place, drifting up. */
+export function steam(kit: Kit, [x, y, z]: Vec, t: number, strength: number, color = '#ffffff', count = 4) {
+  for (let i = 0; i < count; i++) {
+    const k = (t / 1500 + i / count) % 1
+    kit.puff([x + Math.sin(k * 5 + i * 2) * 0.09, y + k * 0.95, z + Math.cos(k * 4 + i) * 0.05], (0.05 + k * 0.13) * arch(k) * strength, color)
+  }
+}
 
 function burst(kit: Kit, [x, y, z]: Vec, s: number, colors: string[], { count = 10, ms = 650, power = 1, size = 0.05, seed = 1 } = {}) {
   if (s < 0 || s > ms) return
@@ -45,6 +53,10 @@ export function drawEffects(kit: Kit, at: StationLayout, station: Station, robot
     } else if (task.end?.how === 'failed') {
       smoke(kit, place, t - task.end.at, '#a79fc0', 5, 1000)
       burst(kit, place, t - task.end.at, ['#ff5f7a', '#ff9aa8'], { count: Math.ceil(count / 2), seed })
+    } else if (typeof task.show.line === 'string' && task.end) {
+      // The line to the kitchen went dead.
+      burst(kit, place, t - task.end.at, ['#9fd0ff', '#fff3b0'], { count, seed })
+      smoke(kit, place, t - task.end.at, '#a79fc0', 3, 900)
     } else if (task.tool === 'serve' && task.end?.how === 'done' && !task.show.returned && task.kind === 'ok') {
       burst(kit, [at.plate[0], at.plate[1] + 0.35, at.plate[2]], t - task.end.at, ['#ffe08a', '#ff9fb6', '#7fe0c3'], { count, size: 0.045, seed })
     }

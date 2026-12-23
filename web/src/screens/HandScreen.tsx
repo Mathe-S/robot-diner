@@ -49,7 +49,7 @@ export function HandScreen({ day }: { day: DayInfo }) {
         {started && !over && <><span className="hand-count"><b>{view.coins}</b> coins</span><span className="hand-count"><b>{view.left}</b> s left</span></>}
         <Link to={{ screen: 'workshop', day: day.id }} className="button small">Skip</Link>
       </TopBar>
-      <StageView place={day.place} feed={game} />
+      <StageView place={day.place} day={day.id} feed={game} />
       <p className="hand-note" role="status">{started && !over ? view.note || info.rules : ''}</p>
       {started && !over && (
         <div className="lanes">

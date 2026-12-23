@@ -42,7 +42,7 @@ export function BenchPanel({ day, start, onSpot, request }: BenchProps) {
   const row = run?.report?.rows?.[0]
   return (
     <div className="bench">
-      <div className="bench-stage"><StageView place={day.place} feed={run?.feed ?? null} /></div>
+      <div className="bench-stage"><StageView place={day.place} day={day.id} feed={run?.feed ?? null} /></div>
 
       <section aria-labelledby="bench-setup">
         <h3 id="bench-setup" className="visually-hidden">Set up a test</h3>

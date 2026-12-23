@@ -24,6 +24,8 @@ export type StageProps = {
   feed: Feed | null
   quality: 'auto' | 'high' | 'low'
   lessMotion: boolean
+  /** The number of the day. Day 20 has fireworks. */
+  day?: number
   /** Shop items by slot, as in Save.wearing. */
   wearing?: Wearing
 }
@@ -31,7 +33,7 @@ export type StageProps = {
 const NOTHING: Wearing = {}
 
 type DirectorProps = {
-  place: PlaceId; feed: Feed | null; level: Level; calm: boolean; wearing: Wearing
+  place: PlaceId; feed: Feed | null; level: Level; calm: boolean; day: number | null; wearing: Wearing
   sample: (at: number) => void
   overlay: RefObject<OverlayHandle | null>
   rig: RefObject<CameraRig | null>
@@ -42,7 +44,7 @@ type DirectorProps = {
 const point = new Vector3()
 
 /** Draws every frame: which moment is it, what does it look like, and from where do we see it. */
-function Director({ place, feed, level, calm, wearing, sample, overlay, rig, onDescribe, onLost }: DirectorProps) {
+function Director({ place, feed, level, calm, day, wearing, sample, overlay, rig, onDescribe, onLost }: DirectorProps) {
   const gl = useThree((state) => state.gl)
   const [world, setWorld] = useState<World | null>(null)
   const timeline = useRef(createTimeline())
@@ -72,10 +74,10 @@ function Director({ place, feed, level, calm, wearing, sample, overlay, rig, onD
     const scene = feed ? timeline.current(feed.events, t) : atRest
     rig.current?.update(camera, width, height, scene, dt, calm, feed !== null)
     const pixels = (height * gl.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360))
-    const anchors = world.draw({ scene, t, wall, dt, calm, pixels, wearing })
+    const anchors = world.draw({ scene, t, wall, dt, calm, pixels, distance: rig.current?.distance ?? 28, day, wearing })
     gl.render(world.scene, camera)
 
-    const labels = labelsFor(scene, t, (robot) => arriveMs(world.place.layout, robot))
+    const labels = labelsFor(scene, t, (robot) => arriveMs(world.place.layout, scene.stations, robot))
     overlay.current?.draw(labels.map((label) => place2d(label, anchors, camera, width, height)), width, height, dt)
     const text = describeScene(world.place.name, scene, labels)
     if (text !== said.current) { said.current = text; onDescribe(text) }
@@ -108,7 +110,7 @@ function hasWebGL() {
   return canDraw
 }
 
-export function Stage({ place, feed, quality, lessMotion, wearing = NOTHING }: StageProps) {
+export function Stage({ place, feed, quality, lessMotion, day, wearing = NOTHING }: StageProps) {
   const box = useRef<HTMLDivElement>(null)
   const overlay = useRef<OverlayHandle>(null)
   const rig = useRef<CameraRig | null>(null)
@@ -129,7 +131,7 @@ export function Stage({ place, feed, quality, lessMotion, wearing = NOTHING }: S
           dpr={[1, level.dpr]} shadows={level.shadow ? 'percentage' : false} frameloop={shown ? 'always' : 'never'}
           gl={{ antialias: true, powerPreference: 'high-performance' }} camera={{ fov: 24, near: 1, far: 100, position: [16, 14, 22] }}
         >
-          <Director {...{ place, feed, level, calm, wearing, sample, overlay, rig }} onDescribe={setAbout} onLost={fail} />
+          <Director {...{ place, feed, level, calm, day: day ?? null, wearing, sample, overlay, rig }} onDescribe={setAbout} onLost={fail} />
         </Canvas>
       </Safety>
       <Overlay ref={overlay} />

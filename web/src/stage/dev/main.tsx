@@ -45,7 +45,7 @@ function Bench() {
   }, [feed])
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto' }}>
-      {list ? <EventList feed={feed} /> : <Stage place={place} feed={feed} quality={quality} lessMotion={less} wearing={wearing} />}
+      {list ? <EventList feed={feed} /> : <Stage place={place} feed={feed} quality={quality} lessMotion={less} day={query.has('day') ? Number(query.get('day')) : undefined} wearing={wearing} />}
       {!bare && <div className="row panel" style={{ padding: 10, borderRadius: 0 }}>
         <select value={name} onChange={(e) => setName(e.target.value)}>{['none', ...Object.keys(shows), 'file'].map((n) => <option key={n}>{n}</option>)}</select>
         <button className="button small" onClick={() => feed?.play(feed.speed ? 0 : 1)}>Play or pause</button>

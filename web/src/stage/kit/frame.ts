@@ -15,6 +15,8 @@ export type Frame = {
   lit: number
   /** Milliseconds since the lights went out, or null. */
   dark: number | null
+  /** The number of the day in the campaign, when there is one. */
+  day: number | null
   /** Shop items by slot. */
   wearing: Wearing
 }

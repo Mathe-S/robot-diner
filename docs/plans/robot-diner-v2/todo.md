@@ -144,7 +144,7 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 - [x] 9.1 Dining room place: golden afternoon, tables, door, cellar stairs.
 - [x] 9.2 Day 6, the regulars. The stand-in learns to use memory.
 - [ ] 9.3 **You:** play day 6 as a sample of the new kind of day. Adjust the plan for the rest.
-- [ ] 9.4 Day 7, secret recipes. The stand-in answers only from found text. *(parallel)*
+- [x] 9.4 Day 7, secret recipes. The stand-in answers only from found text. *(parallel)*
 - [ ] 9.5 Day 8, the con artist. The stand-in can be fooled. *(parallel)*
 - [ ] 9.6 Day 9, the order pad. The stand-in fills in schemas. *(parallel)*
 - [ ] 9.7 Day 10, boss: the critic.
@@ -153,7 +153,7 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 
 ## Phase 10: Week 3, the back office
 
-- [ ] 10.1 Office place: grey morning, desk, filing cabinets, evidence board, tasting table.
+- [x] 10.1 Office place: grey morning, desk, filing cabinets, evidence board, tasting table.
 - [x] 10.2 Day 11, who burnt it?, with a hidden bug and the player's own traces shown in the replay.
 - [ ] 10.3 **You:** play day 11 as a sample.
 - [x] 10.4 Day 12, the tasting panel. The stand-in can judge. *(parallel)*
@@ -165,9 +165,9 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 
 ## Phase 11: Week 4, the town
 
-- [ ] 11.1 Town square place: festival, food truck, bakery, club door.
+- [x] 11.1 Town square place: festival, food truck, bakery, club door.
 - [ ] 11.2 Day 16, the robot crew. The stand-in can delegate. *(parallel)*
-- [ ] 11.3 Day 17, the food truck, with a second process as the truck. *(parallel)*
+- [x] 11.3 Day 17, the food truck, with a second process as the truck. *(parallel)*
 - [ ] 11.4 Day 18, the early delivery. Checks the cron and time zone by calculation, and fires for real with `runAt`. *(parallel)*
 - [ ] 11.5 Day 19, the members' club. *(parallel)*
 - [ ] 11.6 Day 20, boss: grand opening, with an ending worth the wait.

@@ -96,8 +96,8 @@ export function drawCat(kit: Kit, layout: Layout, { scene, t, wall, calm, dark, 
 }
 
 /** Tickets fly from the robot to the chef, wait in a row, and go back with an answer. */
-function drawTickets(kit: Kit, { chef: { at }, stations }: Layout, { queue, answer }: Frame['scene']['chef'], t: number) {
-  const seat = (i: number): Vec => [at[0] - 0.62 - i * 0.24, at[1], at[2] + 0.42 - i * 0.1]
+function drawTickets(kit: Kit, { chef: { at, tickets: { first, step } }, stations }: Layout, { queue, answer }: Frame['scene']['chef'], t: number) {
+  const seat = (i: number): Vec => [at[0] + first[0] + i * step[0], at[1] + first[1] + i * step[1], at[2] + first[2] + i * step[2]]
   const home = (robot: number): Vec => [stations[robot]!.home.x, at[1] + 0.15, stations[robot]!.home.z + 0.75]
   const fly = (a: Vec, b: Vec, k: number): Vec => { const [x, y, z] = mixVec(a, b, ease(k)); return [x, y + Math.sin(clamp(k) * Math.PI) * 0.75, z] }
   queue.forEach(({ robot, at: since }, i) => {

@@ -9,12 +9,14 @@ type Draw = (s: Shape) => void
 export const tiles = (columns: number, rows: number, a = '#f6e8cf', b = '#d97f72'): Draw => (s) => {
   for (let x = 0; x < columns; x++) for (let z = 0; z < rows; z++) s.box(0.965, 0.08, 0.965, (x + z) % 2 ? a : b, [x - (columns - 1) / 2, 0.02, z - (rows - 1) / 2], { round: 0.025, rough: 0.36 })
 }
+export type Paint = { low: string; groove: string; high: string; rail: string; cap: string; foot: string }
+const DINER: Paint = { low: TEAL, groove: '#357c82', high: PEACH, rail: CREAM, cap: RED, foot: '#2f6f76' }
 /** A wall along x, with panelling below, a rail and a cap. Openings are gaps between pieces. */
-export const wall = (width: number, height: number): Draw => (s) => {
-  s.box(width, 1.7, 0.24, TEAL, [0, 0.85, 0]).box(width, height - 1.7, 0.24, PEACH, [0, 1.7 + (height - 1.7) / 2, 0])
-  s.box(width, 0.13, 0.36, CREAM, [0, 1.74, 0.03], { round: 0.05, smooth: 2 }).box(width + 0.16, 0.2, 0.46, RED, [0, height + 0.05, 0], { round: 0.08, smooth: 2, ...GLOSS })
-  for (let x = -width / 2 + 0.5; x < width / 2; x += 0.62) s.box(0.035, 1.5, 0.03, '#357c82', [x, 0.88, 0.125], { round: 0.01 })
-  s.box(width, 0.16, 0.3, '#2f6f76', [0, 0.1, 0.02])
+export const wall = (width: number, height: number, paint = DINER): Draw => (s) => {
+  s.box(width, 1.7, 0.24, paint.low, [0, 0.85, 0]).box(width, height - 1.7, 0.24, paint.high, [0, 1.7 + (height - 1.7) / 2, 0])
+  s.box(width, 0.13, 0.36, paint.rail, [0, 1.74, 0.03], { round: 0.05, smooth: 2 }).box(width + 0.16, 0.2, 0.46, paint.cap, [0, height + 0.05, 0], { round: 0.08, smooth: 2, ...GLOSS })
+  for (let x = -width / 2 + 0.5; x < width / 2; x += 0.62) s.box(0.035, 1.5, 0.03, paint.groove, [x, 0.88, 0.125], { round: 0.01 })
+  s.box(width, 0.16, 0.3, paint.foot, [0, 0.1, 0.02])
 }
 export const stool: Draw = (s) => {
   s.tube(0.43, 0.45, 0.17, RED, [0, 0.93, 0], { sides: 26, ...GLOSS }).dome(0.43, 0.5, '#e25a70', [0, 1.0, 0], { scale: [1, 0.12, 1], ...GLOSS })
@@ -55,9 +57,9 @@ export const plant = (pot = RED): Draw => (s) => {
   s.tube(0.19, 0.14, 0.24, pot, [0, 0.12, 0])
   for (const [x, y, z, r] of [[0, 0.45, 0, 0.18], [0.16, 0.34, 0.05, 0.14], [-0.15, 0.35, -0.06, 0.15], [0.02, 0.32, 0.15, 0.13], [0.04, 0.58, -0.04, 0.12]] as const) s.ball(r, '#68b35b', [x, y, z], { fine: 9 })
 }
-export const pendant = (y: number, ceiling = 6.05): Draw => (s) => {
+export const pendant = (y: number, ceiling = 6.05, shade = RED, rim = '#ff9aa8'): Draw => (s) => {
   s.tube(0.018, 0.018, ceiling - y, NIGHT, [0, y + (ceiling - y) / 2 + 0.28, 0], { sides: 6 }).tube(0.1, 0.13, 0.12, NIGHT, [0, y + 0.31, 0]).tube(0.13, 0.09, 0.07, NIGHT, [0, ceiling + 0.28, 0])
-  s.tube(0.11, 0.38, 0.27, RED, [0, y + 0.16, 0], { sides: 26, open: true, ...GLOSS }).ring(0.38, 0.02, '#ff9aa8', [0, y, 0], { turn: [Math.PI / 2, 0, 0] })
+  s.tube(0.11, 0.38, 0.27, shade, [0, y + 0.16, 0], { sides: 26, open: true, ...GLOSS }).ring(0.38, 0.02, rim, [0, y, 0], { turn: [Math.PI / 2, 0, 0] })
   s.tube(0.1, 0.36, 0.25, '#ffdca0', [0, y + 0.14, 0], { sides: 26, open: true, turn: [0, 0, 0], scale: [-1, 1, 1], glow: 0.9 })
 }
 export const booth: Draw = (s) => {

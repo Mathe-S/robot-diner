@@ -4,13 +4,16 @@ import type { Kit } from '../kit/kit.ts'
 import { arch, clamp, ease, mix, mixAngle, mixVec, type Vec } from '../kit/math.ts'
 import { GLOSS, type Shape } from '../kit/shape.ts'
 import type { Layout } from '../places/layout.ts'
-import type { Guest } from '../timeline.ts'
+import type { Guest, Station } from '../timeline.ts'
+import { drawCart, loadOf } from './cart.ts'
 import { GUEST_LOOKS, type GuestLook } from './looks.ts'
 import { eaten } from './plates.ts'
 
 const STANDING = 0.62
 const SPEED = 0.0062
 const HOP_MS = 300
+const QUEUE_MS = 240
+const TOGETHER_MS = 60
 const FEELS_MS = 1700
 
 const lookOf = (guest: Guest) => ((guest.look % GUEST_LOOKS.length) + GUEST_LOOKS.length) % GUEST_LOOKS.length
@@ -84,22 +87,20 @@ function along(points: readonly Vec[], k: number): { at: Vec; yaw: number; lengt
   return { at: points.at(-1)!, yaw: 0, length }
 }
 
-const routes = new WeakMap<Layout, { arrive: Vec[]; leave: Vec[] }[]>()
-function routesOf(layout: Layout) {
-  const known = routes.get(layout)
-  if (known) return known
-  const inside = layout.door.at(-1)!
-  const made = layout.stations.map(({ stool: [x, , z] }) => {
-    const step: Vec = [x + 0.25, layout.floor, z + 0.85]
-    return {
-      arrive: [...layout.door, [inside[0] - 0.4, layout.floor, layout.laneIn], [x + 1.1, layout.floor, layout.laneIn], step] as Vec[],
-      leave: [step, [x + 1, layout.floor, layout.laneOut], [inside[0] - 0.4, layout.floor, layout.laneOut], ...[...layout.door].reverse()] as Vec[],
-    }
-  })
-  routes.set(layout, made)
-  return made
+const wayIn = (layout: Layout, robot: number) => along(layout.stations[robot]!.arrive, 0).length
+
+/** Guests who come at the same moment walk in one after another, the one with the longest way first. */
+function queueMs(guest: Guest, robot: number, layout: Layout, stations: readonly Station[]): number {
+  const own = wayIn(layout, robot)
+  return QUEUE_MS * stations.filter((other, i) => i !== robot && [other.guest, other.last].some((one) => one && Math.abs(one.at - guest.at) < TOGETHER_MS)
+    && (wayIn(layout, i) > own || (wayIn(layout, i) === own && i < robot))).length
 }
-export const arriveMs = (layout: Layout, robot: number) => along(routesOf(layout)[robot]!.arrive, 0).length / SPEED + HOP_MS
+
+/** From the moment the diner lets a guest in until they are in their place. */
+export function arriveMs(layout: Layout, stations: readonly Station[], robot: number): number {
+  const guest = stations[robot]?.guest
+  return (guest ? queueMs(guest, robot, layout, stations) : 0) + wayIn(layout, robot) / SPEED + HOP_MS
+}
 
 type Figure = {
   at: Vec; yaw: number; lean: number
@@ -116,7 +117,7 @@ function seated(guest: Guest, robot: number, layout: Layout, frame: Frame): Figu
   const { stool, stoolYaw } = layout.stations[robot]!
   const plates = guest.plates.filter((plate) => t >= plate.lands)
   const figure: Figure = {
-    at: stool, yaw: stoolYaw, lean: 0.1 + (calm ? 0 : Math.sin(wall * 1.3 + guest.look) * 0.012), sit: 1, stride: 0, swing: 0,
+    at: stool, yaw: stoolYaw, lean: 0.1 + (calm ? 0 : Math.sin(wall * 1.3 + guest.look) * 0.012), sit: layout.visits === 'sit' ? 1 : 0, stride: 0, swing: 0,
     left: [0.3, 0.6, 0.66], right: [-0.3, 0.6, 0.66],
     headYaw: calm ? 0 : Math.sin(wall * 0.6 + guest.look * 1.7) * 0.3, headPitch: 0.02, headRoll: 0, mouth: 'calm',
   }
@@ -177,14 +178,14 @@ function blend(a: Figure, b: Figure, k: number, hop: number): Figure {
 }
 
 function present(guest: Guest, robot: number, layout: Layout, frame: Frame, t: number): Figure {
-  const route = routesOf(layout)[robot]!.arrive
-  const total = arriveMs(layout, robot) - HOP_MS
-  const s = t - guest.at
+  const route = layout.stations[robot]!.arrive
+  const total = wayIn(layout, robot) / SPEED
+  const s = t - guest.at - queueMs(guest, robot, layout, frame.scene.stations)
   const chair = s > total ? withFeeling(seated(guest, robot, layout, frame), guest, t) : null
   if (chair && s >= total + HOP_MS) return chair
   const spot = along(route, s / total)
   const walk = walking(spot, clamp(s / total) * spot.length, 0)
-  return chair ? blend(walk, chair, ease((s - total) / HOP_MS), 0.28) : walk
+  return chair ? blend(walk, chair, ease((s - total) / HOP_MS), layout.visits === 'sit' ? 0.28 : 0.04) : walk
 }
 
 const CHEER_MS = 480
@@ -199,14 +200,14 @@ function figureOf(guest: Guest, robot: number, layout: Layout, frame: Frame): Fi
     ? { ...before, lean: -0.04, headPitch: -0.14, headYaw: 0.5, mouth: 'happy', left: [0.5, 1.5 + Math.abs(Math.sin(s / 90)) * 0.12, 0.2], right: [-0.5, 1.5 + Math.abs(Math.sin(s / 90)) * 0.12, 0.2] }
     : { ...before, headPitch: 0.42, mouth: 'sad', lean: 0.2 }
   if (s < wait) return blend(before, cheer, ease(s / 160), 0)
-  const route = routesOf(layout)[robot]!.leave
+  const route = layout.stations[robot]!.leave
   const pace = happy ? 1 : 0.8
   const total = along(route, 0).length / (SPEED * pace)
   const k = (s - wait - HOP_MS) / total
   if (k >= 1) return null
   const spot = along(route, Math.max(0, k))
   const walk = walking(spot, Math.max(0, k) * spot.length, happy ? 1 : -1)
-  return blend(cheer, walk, ease((s - wait) / HOP_MS), 0.2)
+  return blend(cheer, walk, ease((s - wait) / HOP_MS), layout.visits === 'sit' ? 0.2 : 0.04)
 }
 
 const root = new THREE.Matrix4()
@@ -218,10 +219,15 @@ const point = new THREE.Vector3()
 const on = (matrix: THREE.Matrix4, x: number, y: number, z: number): Vec => { point.set(x, y, z).applyMatrix4(matrix); return [point.x, point.y, point.z] }
 
 /** Draws one guest and tells where the head is, or null when the guest is gone. */
-export function drawGuest(kit: Kit, guest: Guest, robot: number, layout: Layout, frame: Frame): { head: Vec; at: Vec } | null {
-  if (frame.t < guest.at) return null
+export function drawGuest(kit: Kit, guest: Guest, station: Station, robot: number, layout: Layout, frame: Frame): { head: Vec; at: Vec } | null {
+  if (frame.t < guest.at + queueMs(guest, robot, layout, frame.scene.stations)) return null
   const figure = figureOf(guest, robot, layout, frame)
   if (!figure) return null
+  const load = layout.visits === 'carts' ? loadOf(guest) : null
+  if (load) {
+    const { at: [x, y, z], yaw, lean, stride, swing } = figure
+    return { at: figure.at, head: drawCart(kit, guest, load, station, [x, y - STANDING, z], yaw, lean * swing, stride, frame.t) }
+  }
   const n = lookOf(guest)
   const look = GUEST_LOOKS[n]!
   const { at, yaw, sit, stride, swing } = figure

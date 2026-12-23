@@ -115,7 +115,8 @@ function onDone(s: Station, event: At<'done'>, at: number): Station {
 function onPlate(s: Station, event: At<'plate'>, at: number): Station {
   if (!s.guest) return s
   const what = event.what ?? s.guest.name
-  const plates = s.guest.plates.slice(0, event.plates)
+  // The same count again means a new dish after the first was eaten: some guests order twice.
+  const plates = s.guest.plates.slice(0, event.plates > s.guest.plates.length ? undefined : event.plates - 1)
   while (plates.length < event.plates) plates.push({ at, lands: at + SLIDE_MS, what })
   return { ...s, guest: { ...s.guest, plates } }
 }
