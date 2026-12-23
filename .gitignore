@@ -11,3 +11,4 @@ book/*
 !book/.gitkeep
 test-results
 .sandbox
+playwright-report

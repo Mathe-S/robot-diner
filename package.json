@@ -8,7 +8,9 @@
     "build": "vite build web",
     "play": "node --import tsx src/server.ts",
     "types": "tsc -p tsconfig.game.json & a=$!; tsc -p web/tsconfig.json & b=$!; wait $a && wait $b",
+    "start": "node server/start.mjs",
     "test": "vitest run",
+    "e2e": "vite build web --logLevel warn && playwright test",
     "check": "npm run types && npm test"
   },
   "dependencies": {

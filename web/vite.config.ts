@@ -11,6 +11,6 @@ export default defineConfig({
   optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-dev-runtime', 'zustand', 'three', '@react-three/fiber'], entries: ['index.html', 'src/**/*.{ts,tsx}', '!src/**/*.test.ts'] },
   // The campaign's info files and the shared code live next to web/.
   server: { fs: { allow: ['..'] } },
-  build: { outDir: 'dist', emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 4000 },
+  build: { outDir: 'dist', emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 4500 },
   worker: { format: 'es' },
 })

@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "noEmit": true, "noUncheckedIndexedAccess": true, "lib": ["ES2023"] },
-  "include": ["server/**/*", "kitchen/**/*", "shared/**/*", "campaign/**/*", "tests/**/*"],
+  "include": ["server/**/*", "kitchen/**/*", "shared/**/*", "campaign/**/*", "tests/**/*", "e2e/**/*", "playwright.config.ts"],
   "exclude": ["campaign/*/cheats"]
 }
