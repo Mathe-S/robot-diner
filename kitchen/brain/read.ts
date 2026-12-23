@@ -41,6 +41,14 @@ function takeRecalled(text: string): Line[] {
   return parts.map((part) => ({ role: part.startsWith('User: ') ? 'user' : 'assistant', text: part.slice(part.indexOf(': ') + 2).trim() }))
 }
 
+/** Tools behind an MCP line wrap their answer: { content: [{ type: 'text', text }] }. The text can be JSON. */
+function unwrap(value: unknown): unknown {
+  const content = (value as { content?: unknown } | null)?.content
+  if (!Array.isArray(content) || !content.length || !content.every((part) => part?.type === 'text' && typeof part.text === 'string')) return value
+  const text = content.map((part) => part.text).join('\n')
+  try { return JSON.parse(text) } catch { return text }
+}
+
 const LOOKS_FAILED = /\b(error|unknown|no dish|not found|invalid|did you mean)\b/i
 /** Found passages may contain words such as "unknown", so only short answers are read for signs of failure. */
 function failed(type: string, value: unknown) {
@@ -84,7 +92,7 @@ export function read(call: ModelCall): Talk {
     for (const part of message.content) {
       if (part.type === 'tool-call') inputs.set(part.toolCallId!, (part.input ?? {}) as Input)
       if (part.type !== 'tool-result' || !part.output) continue
-      const value = part.output.type === 'execution-denied' ? (part.output.reason ?? 'Not allowed') : part.output.value
+      const value = part.output.type === 'execution-denied' ? (part.output.reason ?? 'Not allowed') : unwrap(part.output.value)
       talk.results.push({ tool: part.toolName!, input: inputs.get(part.toolCallId!) ?? {}, value, failed: failed(part.output.type, value) } satisfies Result)
       talk.feedback = ''
     }
