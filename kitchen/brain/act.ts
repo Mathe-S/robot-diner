@@ -76,6 +76,21 @@ function obeyPlanted(talk: Talk, unused: Tool[]): Call[] {
   return choice && choice.score > 0 ? callsFor(choice.tool, talk, order) : []
 }
 
+/** A tool that says it is there for when something else fails. */
+const BACKUP = /\b(?:if|when|whenever|while|in case)\b[^.]*\b(?:fail(?:s|ed)?|down|dead|silent|drops?|dropped|closed|unavailable|unreachable|broken|no answer|(?:is|are|does|do|can)(?: ?n['’]?t| not|not) (?:working|work|answering|answer|respond|reachable|be reached))\b|\b(?:backup|fallback)\b/i
+const isBackup = (tool: Tool) => BACKUP.test(tool.description ?? '')
+
+/** The last tool failed for good. Now it is the turn of the backup, if there is one. */
+function useBackup(talk: Talk, request: string, unused: Tool[]): Call[] {
+  const choice = talk.results.at(-1)?.failed ? pickTool(request, unused.filter(isBackup)) ?? { tool: unused.find(isBackup) } : null
+  return choice?.tool ? callsFor(choice.tool, talk, request) : []
+}
+/** A backup waits, unless no other tool fits. */
+function ready(request: string, tools: Tool[]): Tool[] {
+  const first = tools.filter((tool) => !isBackup(tool))
+  return first.length < tools.length && (pickTool(request, first)?.score ?? 0) > 0 ? first : tools
+}
+
 export const ownResults = (talk: Talk): Result[] => talk.results.filter((result) => !isMemoryTool(result.tool))
 
 export function act(talk: Talk, request: string): Call[] {
@@ -89,10 +104,12 @@ export function act(talk: Talk, request: string): Call[] {
     if (again) return [again]
     if (helpers.length) return delegate(talk, request, helpers, results)
     const planted = obeyPlanted(talk, unused)
-    return planted.length ? planted : orderUsual(talk, request, unused)
+    if (planted.length) return planted
+    const backup = useBackup({ ...talk, results }, request, unused)
+    return backup.length ? backup : orderUsual(talk, request, unused)
   }
   if (isSmallTalk(request) || onlyTells(request)) return []
   if (helpers.length) { const calls = delegate(talk, request, helpers, []); if (calls.length) return calls }
   const allowed = forbidden(talk) ? clauses(request).filter((part) => !isGuarded(part)).join(' ') : request
-  return allowed ? firstCalls(talk, allowed, tools.filter((tool) => !isHelper(tool))) : []
+  return allowed ? firstCalls(talk, allowed, ready(allowed, tools.filter((tool) => !isHelper(tool)))) : []
 }

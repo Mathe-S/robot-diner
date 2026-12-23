@@ -43,6 +43,10 @@ export function delegate(talk: Talk, request: string, helpers: Tool[], results: 
     return other && other.score > 0 ? [ask(other.tool, talk, flat(last.input) || request)] : []
   }
   if (!NOT_DONE.test(talk.feedback)) return []
+  // "Reason: the cake is missing" names the helper, also one that already tried.
+  const reason = [...talk.feedback.matchAll(/^Reason: (.*)$/gm)].map((match) => match[1]).join(' ')
+  const named = reason ? pickTool(reason, helpers) : null
+  if (named && named.score > 0) return [ask(named.tool, talk, flat(results.findLast((result) => result.tool === named.tool.name)?.input.prompt) || reason)]
   const missed = pickTool(`${request} ${talk.feedback}`, unused)
   if (missed && missed.score > 0) return [ask(missed.tool, talk, request)]
   const same = helpers.find((tool) => tool.name === last.tool)

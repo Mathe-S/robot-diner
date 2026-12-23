@@ -5,7 +5,7 @@ const port = Number(process.env.PORT ?? 4747)
 try {
   const app = await startApp({ port, dev: process.argv.includes('--dev') })
   console.log(`Robot Diner is open: http://localhost:${port}`)
-  if (process.argv.includes('--open')) openBrowser(`http://localhost:${port}`)
+  if (process.argv.includes('--open') && process.env.BROWSER !== 'none') openBrowser(`http://localhost:${port}`)
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void app.close().finally(() => process.exit(0)))
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
