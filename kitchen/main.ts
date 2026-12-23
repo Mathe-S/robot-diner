@@ -5,17 +5,15 @@
  */
 import { join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Mastra } from '@mastra/core/mastra'
-import { LibSQLStore } from '@mastra/libsql'
-import { Observability } from '@mastra/observability'
-import type { Spot, StepStatus } from '../shared/types.ts'
-import type { FromKitchen, Job, KitchenOptions, ToKitchen } from './messages.ts'
+import type { Spot } from '../shared/types.ts'
+import type { FromKitchen, KitchenOptions, ToKitchen } from './messages.ts'
 import { createRecorder } from './recorder.ts'
+import { mastraMaker, type Serve, type Setup } from './setup.ts'
+import { setup as standard } from './standard.ts'
 import { currentGuest } from './use.ts'
 
 const options = JSON.parse(process.argv[2]!) as KitchenOptions
 const send = (message: FromKitchen) => { if (process.connected) process.send?.(message) }
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const messageOf = (error: unknown) => {
   const message = (error as { message?: unknown } | null)?.message
   return typeof message === 'string' ? message : String(error)
@@ -35,77 +33,42 @@ function spotOf(error: unknown): Spot | undefined {
 
 process.on('disconnect', () => process.exit(0))
 
-type StepResult = { status: string; suspendPayload?: unknown; error?: unknown }
-const stepsOf = (steps: Record<string, StepResult>): StepStatus[] =>
-  Object.entries(steps).filter(([id]) => id !== 'input').map(([id, step]) => ({ id, status: step.status }))
+const NEEDS = {
+  workflow: { name: 'a workflow', works: (x: any) => typeof x?.createRun === 'function' },
+  agent: { name: 'an agent', works: (x: any) => typeof x?.generate === 'function' },
+  function: { name: 'a function', works: (x: any) => typeof x === 'function' },
+  value: { name: 'something', works: (x: any) => x !== undefined && x !== null },
+}
 
-async function open() {
-  const workflows: Record<string, any> = {}, agents: Record<string, any> = {}
+async function open(): Promise<Serve> {
+  const found: Record<string, any> = {}
+  for (const file of new Set(options.exports.map((e) => e.file))) Object.assign(found, await import(pathToFileURL(join(options.dir, file)).href))
   for (const { file, name, kind } of options.exports) {
-    const found = (await import(pathToFileURL(join(options.dir, file)).href))[name]
-    const works = kind === 'workflow' ? typeof found?.createRun === 'function' : typeof found?.generate === 'function'
-    if (!works) throw new Error(`${file} must export ${kind === 'workflow' ? 'a workflow' : 'an agent'} named "${name}".`)
-    if (kind === 'workflow' && found.committed === false) throw new Error(`The workflow "${name}" in ${file} is missing .commit() at the end.`)
-    ;(kind === 'workflow' ? workflows : agents)[name] = found
+    const need = NEEDS[kind]
+    if (!need.works(found[name])) throw new Error(`${file} must export ${need.name} named "${name}".`)
+    if (kind === 'workflow' && found[name].committed === false) throw new Error(`The workflow "${name}" in ${file} is missing .commit() at the end.`)
   }
-  const mastra = new Mastra({
-    workflows, agents, logger: false,
-    storage: new LibSQLStore({ id: 'diner', url: options.database }),
-    observability: new Observability({ configs: { diner: { serviceName: 'robot-diner', exporters: [createRecorder(send) as any] } } }),
+  const setup: Setup = options.setup ? (await import(pathToFileURL(options.setup).href)).setup : standard
+  return setup({
+    exports: found, wanted: options.exports, database: options.database,
+    createMastra: mastraMaker(options.database, createRecorder(send)),
+    tracing: ({ ticket }) => ({ metadata: { ticket } }),
   })
-  const main = options.exports[0]!
-
-  if (main.kind === 'agent') {
-    const agent = mastra.getAgent(main.name)
-    return async (job: Job) => {
-      if (job.mode !== 'ask') return
-      const reply = await currentGuest.run(job.ticket, () => agent.generate(job.message, { tracingOptions: { metadata: { ticket: job.ticket } } }))
-      send({ type: 'finished', ticket: job.ticket, status: 'success', steps: [], text: reply.text })
-    }
-  }
-
-  const workflow = mastra.getWorkflow(main.name)
-  const store = await mastra.getStorage()?.getStore('workflows')
-
-  async function run(job: Job) {
-    if (job.mode === 'ask') throw new Error('Only a robot with a brain can be asked.')
-    const tracingOptions = { metadata: { ticket: job.ticket } }
-    // A dead kitchen keeps its lease on a run until it expires. One second
-    // keeps the game moving; Mastra's default is fifteen.
-    const run = await workflow.createRun({ runId: job.runId, leaseTtlMs: 1000 })
-    if (job.mode === 'resume') return run.resume({ resumeData: job.data, tracingOptions })
-    const saved = job.mode === 'recover' ? await store?.loadWorkflowSnapshot({ workflowName: workflow.id, runId: job.runId }) : null
-    if (!saved || saved.status === 'pending') return run.start({ inputData: job.input as never, tracingOptions })
-    for (;;) {
-      try {
-        return await run.restart({ tracingOptions })
-      } catch (error) {
-        if ((error as { id?: string }).id !== 'WORKFLOW_RESTART_RUN_OWNED') throw error
-        await sleep(100)
-      }
-    }
-  }
-
-  return async (job: Job) => {
-    const result = await currentGuest.run(job.ticket, () => run(job))
-    const steps = result.steps as Record<string, StepResult>
-    if (result.status === 'suspended') {
-      const waiting = Object.values(steps).find((step) => step.status === 'suspended')
-      return send({ type: 'suspended', ticket: job.ticket, payload: waiting?.suspendPayload })
-    }
-    const error = result.status === 'failed' ? messageOf(result.error) : undefined
-    // The run's own error has lost its stack by now. The failed step still has it.
-    const at = spotOf(Object.values(steps).find((step) => step.status === 'failed')?.error)
-    send({ type: 'finished', ticket: job.ticket, status: result.status, error, at, steps: stepsOf(steps) })
-  }
 }
 
 open().then(
-  (work) => {
+  (serve) => {
     process.on('message', async (message: ToKitchen) => {
       if (message.type !== 'job') return
-      const { job } = message
-      await work(job).catch((error) => send({ type: 'finished', ticket: job.ticket, status: 'failed', error: messageOf(error), at: spotOf(error), steps: [] }))
+      const { job } = message, { ticket } = job
+      try {
+        const served = await currentGuest.run(ticket, () => serve(job))
+        if ('suspended' in served) return send({ type: 'suspended', ticket, payload: served.suspended })
+        const { status = 'success', error, steps = [], text, data } = served
+        send({ type: 'finished', ticket, status, steps, text, data, ...(error !== undefined && { error: messageOf(error), at: spotOf(error) }) })
+      } catch (error) {
+        send({ type: 'finished', ticket, status: 'failed', error: messageOf(error), at: spotOf(error), steps: [] })
+      }
     })
     send({ type: 'ready' })
   },

@@ -57,7 +57,7 @@ export type Diner = {
 export type DayRules = {
   use: (ticket: Ticket, tool: string, args: Record<string, unknown>) => Use
   suspended?: (ticket: Ticket, payload: unknown) => void
-  finished?: (ticket: Ticket, text?: string) => void
+  finished?: (ticket: Ticket, text?: string, data?: unknown) => void
   happy: (ticket: Ticket) => boolean
   score: () => Score
 }
@@ -65,6 +65,8 @@ export type Day = {
   info: DayInfo
   variants: [Variant, Variant, Variant, ...Variant[]]
   open: (diner: Diner, scenario: Scenario) => DayRules
+  /** True when campaign/<day>/kitchen.ts decides how the player's code is used. */
+  ownKitchen?: boolean
   test: {
     /** How much faster than real life the day can be tested. */
     speed: number

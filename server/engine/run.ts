@@ -11,6 +11,7 @@ import { Clock } from './clock.ts'
 import type { Day, DayRules, Diner, Ticket } from './day.ts'
 
 const SEATS = 3
+const CAMPAIGN = fileURLToPath(new URL('../../campaign', import.meta.url))
 const FLICKER_MS = 900
 const DARK_MS = 1500
 const LAST_CALL_MS = 100_000
@@ -83,11 +84,9 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   const setPower = (state: Power) => { power = state; emit({ type: 'power', state }) }
   const tell = (message: ToKitchen) => { if (kitchen?.connected) kitchen.send(message) }
   const main = day.info.exports[0]
-  const send = (ticket: Ticket, mode: 'start' | 'recover') => tell({
+  const send = (ticket: Ticket, mode: Job['mode'], data?: unknown) => tell({
     type: 'job',
-    job: main.kind === 'agent'
-      ? { mode: 'ask', ticket: ticket.guest.id, message: ticket.guest.says ?? '' }
-      : { mode, ticket: ticket.guest.id, runId: ticket.runId, input: ticket.guest.input } satisfies Job,
+    job: { mode, ticket: ticket.guest.id, runId: ticket.runId, input: ticket.guest.input, message: ticket.guest.says, data },
   })
   async function snapshot(ticket: Ticket): Promise<StepStatus[] | null> {
     const store = await storage.getStore('workflows')
@@ -170,7 +169,7 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
     },
     resume: (ticket, data) => {
       ticket.state = 'cooking'
-      tell({ type: 'job', job: { mode: 'resume', ticket: ticket.guest.id, runId: ticket.runId, data } })
+      send(ticket, 'resume', data)
     },
     giveUp: leave,
     halt: (message) => { later(900, () => finish({ broken: message, failed: true })) },
@@ -252,7 +251,7 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
 
   function startKitchen() {
     if (over) return
-    const options: KitchenOptions = { dir, database: `file:${database}`, exports: day.info.exports }
+    const options: KitchenOptions = { dir, database: `file:${database}`, exports: day.info.exports, setup: day.ownKitchen ? join(CAMPAIGN, day.info.slug, 'kitchen.ts') : undefined }
     const child = fork(KITCHEN, [JSON.stringify(options)], { execArgv: ['--import', 'tsx'], env: kitchenEnv(), stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
     kitchen = child
     // Real time: a loop in the player's code doesn't care how fast the diner runs.
@@ -294,8 +293,9 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
         }
       }
       ticket.reply = message.text
-      rules.finished?.(ticket, message.text)
-      if (main.kind === 'agent') later(2200, () => leave(ticket))
+      rules.finished?.(ticket, message.text, message.data)
+      // Give the guest time to read the answer.
+      if (message.text) later(2200, () => leave(ticket))
       else leave(ticket)
     })
   }

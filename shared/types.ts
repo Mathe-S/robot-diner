@@ -77,7 +77,7 @@ export type Lesson = {
   card: string
 }
 export type RobotFile = { name: string; robot: RobotId | null; title: string }
-export type KitchenExport = { file: string; name: string; kind: 'workflow' | 'agent' }
+export type KitchenExport = { file: string; name: string; kind: 'workflow' | 'agent' | 'function' | 'value' }
 export type HandInfo = { rules: string; morning: { good: string; bad: string }; badLabel: string }
 
 /** The part of a day that the browser may see. No rules, variants or answers. */

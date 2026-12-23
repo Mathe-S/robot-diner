@@ -21,7 +21,10 @@ type Raw = Problem & { code: string }
 
 /** TypeScript often reports ten errors for one mistake. Show the one to fix. */
 export function explain(found: Raw[], code: Record<string, string>): Problem[] {
-  const plain = ({ file, line, column, text }: Raw): Problem => ({ file, line, column, text })
+  const plain = ({ file, line, column, text }: Raw): Problem => {
+    const card = /Cannot find module '#book\/(.+?)'/.exec(text)?.[1]
+    return { file, line, column, text: card ? `Your recipe book has no card "${card}" yet. Win three stars on that day, and its code appears there.` : text }
+  }
   // After a typo such as a missing bracket, everything below it is misread. Only the first error is real.
   const typo = found.find((p) => /^TS1\d{3}$/.test(p.code))
   if (typo) return [{ ...plain(typo), text: `${typo.text} Fix this one first. It can hide others below it.` }]

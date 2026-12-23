@@ -43,7 +43,7 @@ export function MapScreen() {
   const total = DAYS.reduce((sum, d) => sum + countStars(starsOf(save, d.id)), 0)
   return (
     <div className="map">
-      <TopBar title={<h1 className="logo">Robot Diner</h1>}><span className="soft">{total} of {DAYS.length * 3} stars</span></TopBar>
+      <TopBar title={<h1 className="logo">Robot Diner</h1>}><span className="soft">{total} of {DAYS.length * 3} stars</span><Link to={{ screen: 'book' }} className="button small">Recipe book</Link><Link to={{ screen: 'shop' }} className="button small">Shop</Link></TopBar>
       <main>
         <section className="map-next panel">
           <div>

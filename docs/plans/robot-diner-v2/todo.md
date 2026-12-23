@@ -102,10 +102,10 @@ The first real milestone. Everything later copies this.
 
 - [x] 5.1 Town map with four places. Only the kitchen is open.
 - [x] 5.2 Morning paper, filled from `Briefing`.
-- [ ] 5.3 Mini-game base (lanes, keys, timer, skip), and day 1's game moved from `hand.js` to the 3D stage.
+- [x] 5.3 Mini-game base (lanes, keys, timer, skip), and day 1's game moved from `hand.js` to the 3D stage.
 - [ ] 5.4 Workshop: editor, goals, hints, docs, answer.
 - [ ] 5.5 Test kitchen screen: guest, trouble, run, step by step, steps table, checks, saved failures.
-- [ ] 5.6 The real day on the stage, with 1x and 2x speed.
+- [x] 5.6 The real day on the stage, with 1x and 2x speed.
 - [x] 5.7 Receipt: stars, guests, and a link to the line where it first went wrong.
 - [x] 5.8 Trace replay: timeline per robot, step details, saved state, jump to the mistake.
 - [ ] 5.9 Copy `nights/01/recipe.ts` to `days/01-lights-out/bolt.ts`, with the import paths changed in the copy. Done when the copy earns the same stars as before.
@@ -116,9 +116,9 @@ The first real milestone. Everything later copies this.
 
 For each day: rules with three variants, paper, mini-game, bench troubles, stage actions, copied player code, day tests.
 
-- [ ] 6.1 Day 2, the sticky pantry
-- [ ] 6.2 Day 3, Saturday rush
-- [ ] 6.3 Day 4, the head chef
+- [x] 6.1 Day 2, the sticky pantry
+- [x] 6.2 Day 3, Saturday rush
+- [x] 6.3 Day 4, the head chef
 - [ ] 6.4 Day 5, a robot with a brain
 - [ ] 6.5 Bench for agents: show exactly which messages and tools the model saw.
 - [ ] 6.6 **You:** play days 2 to 5.
@@ -126,9 +126,9 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 
 ## Phase 7: Rewards (parallel with 6 and 8)
 
-- [ ] 7.1 Coins for new stars and first mini-game wins. Done when tests show that replaying doesn't farm coins.
-- [ ] 7.2 Recipe book: cards with your code, the customer question and the docs link.
-- [ ] 7.3 Import mastered code through `#book/...`, with a clear message if a card isn't earned yet.
+- [x] 7.1 Coins for new stars and first mini-game wins. Done when tests show that replaying doesn't farm coins.
+- [x] 7.2 Recipe book: cards with your code, the customer question and the docs link.
+- [x] 7.3 Import mastered code through `#book/...`, with a clear message if a card isn't earned yet.
 - [ ] 7.4 Shop with looks for robots, cat, neon, jukebox and editor.
 
 ## Phase 8: Brains (parallel with 6 and 7)

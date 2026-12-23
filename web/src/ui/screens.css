@@ -108,3 +108,13 @@ pre { margin: 0; padding: 12px 14px; border-radius: var(--radius-small); backgro
   .street { grid-template-columns: 1fr; gap: 14px; } .lead, .columns, .columns.last, .receipt-screen main, .replay-body { grid-template-columns: 1fr; } .columns section + section { border-left: 0; padding: 16px 0 0; }
   .replay, .replay-body { height: auto; } .replay .stage { height: 46vh; } .newspaper { padding: 20px 22px; } .lead h1 { font-size: 36px; } .map-next { flex-wrap: wrap; }
 }
+
+/* ---------- recipe book ---------- */
+.book-screen main { max-width: 1160px; margin: 0 auto; padding: 12px 24px 60px; display: grid; grid-template-columns: 300px 1fr; gap: 36px; align-items: start; }
+.book-index { display: grid; gap: 22px; } .book-index h2 { font-size: 20px; margin-bottom: 7px; } .book-index ul { display: grid; gap: 3px; } .book-index button, .book-index span { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: var(--radius-small); background: none; text-align: left; font-weight: 700; } .book-index button { cursor: pointer; } .book-index button:hover { background: var(--panel); } .book-index button[aria-pressed='true'] { background: var(--raise); } .book-index span { font-weight: 500; color: var(--soft); }
+.card { background: var(--paper); color: var(--ink); border-radius: 6px; padding: 32px 40px 40px; display: grid; gap: 12px; } .card h1 { font-size: 34px; color: #b3372a; } .card h2 { font-size: 20px; margin-top: 14px; } .card a, .card summary { color: #0f6d74; font-weight: 700; } .card-day { color: var(--ink-soft); font-weight: 700; } .card-idea { font: 400 20px/1.5 var(--news); max-width: 56ch; } .card pre { background: #26213f; color: #fbf1df; max-height: 440px; } .card blockquote { margin: 0; font: 400 19px/1.45 var(--news); } .card.empty { justify-items: start; padding: 60px 48px; } .card > div { min-width: 0; }
+
+/* ---------- shop ---------- */
+.shop main { max-width: 1160px; margin: 0 auto; padding: 0 24px 60px; } .shop-stage { height: 380px; display: grid; border-radius: var(--radius); overflow: hidden; } .shop-note { padding: 14px 0 0; font-weight: 700; } .shop h2 { margin: 26px 0 12px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; } .shelf li { padding: 15px 18px 17px; display: grid; gap: 5px; align-content: start; justify-items: start; } .shelf .soft { font-size: 15px; margin-bottom: 7px; } .shelf h3 i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; } .button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--main); }
+@media (max-width: 1000px) { .book-screen main { grid-template-columns: 1fr; } }

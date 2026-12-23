@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 export type Route =
-  | { screen: 'map' }
+  | { screen: 'map' | 'book' | 'shop' }
   | { screen: 'paper' | 'hand' | 'workshop' | 'live'; day: number }
   | { screen: 'receipt' | 'replay'; day: number; run: string }
 
@@ -11,13 +11,15 @@ addEventListener('popstate', () => listeners.forEach((run) => run()))
 export function parse(path: string): Route {
   const [first, id, screen, run] = path.split('/').filter(Boolean)
   const day = Number(id)
+  if (first === 'book' || first === 'shop') return { screen: first }
   if (first !== 'day' || !Number.isInteger(day) || day < 1) return { screen: 'map' }
   if ((screen === 'receipt' || screen === 'replay') && run) return { screen, day, run }
   if (screen === 'hand' || screen === 'workshop' || screen === 'live') return { screen, day }
   return { screen: 'paper', day }
 }
 export function pathOf(route: Route): string {
-  if (route.screen === 'map') return '/'
+  if (route.screen === 'book' || route.screen === 'shop') return `/${route.screen}`
+  if (!('day' in route)) return '/'
   if (route.screen === 'paper') return `/day/${route.day}`
   if ('run' in route) return `/day/${route.day}/${route.screen}/${route.run}`
   return `/day/${route.day}/${route.screen}`

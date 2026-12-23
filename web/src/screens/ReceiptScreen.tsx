@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { countStars, isOpen } from '../../../shared/progress.ts'
 import { firstMistake } from '../../../shared/recording.ts'
 import type { DayInfo, Spot, Work } from '../../../shared/types.ts'
+import { api } from '../lib/api.ts'
 import { DAYS } from '../lib/campaign.ts'
 import { go } from '../lib/router.ts'
 import { useGame } from '../state.ts'
@@ -11,6 +12,16 @@ import { TopBar } from '../ui/TopBar.tsx'
 import { useRecording } from './useRecording.ts'
 
 const MARKS: Record<Work['kind'], string> = { ok: '', again: 'again', bad: 'failed', safe: 'harmless repeat' }
+
+function CardButton({ day, run }: { day: number; run: string }) {
+  const [saved, setSaved] = useState(false)
+  return (
+    <div className="row">
+      <Link to={{ screen: 'book' }} className="button">Open the recipe book</Link>
+      <button className="button quiet" onClick={() => void api.card(day, run).then(() => setSaved(true))}>{saved ? 'This code is on the card' : 'Put this code on the card'}</button>
+    </div>
+  )
+}
 
 export function ReceiptScreen({ day, run }: { day: DayInfo; run: string }) {
   const { recording, error } = useRecording(run)
@@ -72,6 +83,7 @@ export function ReceiptScreen({ day, run }: { day: DayInfo; run: string }) {
               <p className="soft">Answer out loud first.</p>
               <details><summary>One good answer</summary><p>{day.lesson.customer.answer}</p></details>
               <p><b>Try this too:</b> {day.lesson.experiment}</p>
+              <CardButton day={day.id} run={run} />
             </section>
           )}
           <nav className="row" aria-label="What next">

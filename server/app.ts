@@ -4,12 +4,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, normalize, sep } from 'node:path'
 import { DAYS } from '../campaign/index.ts'
 import { addHandWin, addResult, importV1, isOpen, SETTINGS } from '../shared/progress.ts'
+import { buy, wear } from '../shared/shop.ts'
 import type { Guest, Live, Recording, Save, Settings } from '../shared/types.ts'
 import { checkCode } from './check.ts'
 import { benchScenario, runChecks } from './engine/bench.ts'
 import type { Day, Ticket } from './engine/day.ts'
 import { startRun, type Run } from './engine/run.ts'
 import { dirOf, ensureFiles, knows, readFile, readFiles, readSet, saveFile } from './files.ts'
+import { hasCard, readCard, writeCard } from './book.ts'
 import { bodyOf, HttpError, isAllowed, json } from './http.ts'
 import { attachLsp } from './lsp.ts'
 import { DATA_DIR, DAYS_DIR, ROOT } from './paths.ts'
@@ -48,6 +50,8 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
       const { save, newStars, coins } = addResult(store.save, day.info.id, report, recording.id)
       store.update(save)
       recording.earned = { stars: newStars, coins }
+      // Later wins never replace a card by themselves. The player decides that in the book.
+      if (report.goals.every(Boolean) && !hasCard(day)) writeCard(day, recording.code)
     }
     store.addRun(recording)
     const lost = report.rows?.filter((row) => !row.good) ?? []
@@ -106,6 +110,14 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
       if (nights && typeof nights === 'object') store.update(importV1(store.save, nights as Record<string, { stars?: unknown }>))
       return json(res, 200, { save: store.save })
     }
+    if (route === 'POST shop') {
+      const { action, item, slot } = await bodyOf(req)
+      const next = action === 'buy' ? buy(store.save, item) : wear(store.save, slot, item)
+      if (!next) throw new HttpError(400, action === 'buy' ? 'That costs more than you have.' : 'You can only wear what you own.')
+      store.update(next)
+      return json(res, 200, { save: store.save })
+    }
+    if (route === 'GET book') return json(res, 200, { cards: DAYS.filter(hasCard).map((day) => ({ day: day.info.id, files: readCard(day) })) })
     if (route === 'GET runs') {
       const found = store.run(parts[1] ?? '')
       return found ? json(res, 200, found) : json(res, 404, { error: 'That recording is gone.' })
@@ -128,6 +140,12 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
       ensureFiles(day)
       const saved = saveFile(day, name, text(body.code, 'code'), text(body.base, 'base'))
       return saved.ok ? json(res, 200, { ok: true }) : json(res, 409, { error: `${name} was changed in another editor.`, code: saved.code })
+    }
+    if (action === 'POST card') {
+      const run = store.run(text((await bodyOf(req)).run, 'run'))
+      if (!run || run.day !== day.info.id || !run.report.goals?.every(Boolean)) throw new HttpError(400, 'Only a three-star day can go into the book.')
+      writeCard(day, run.code)
+      return json(res, 200, { ok: true })
     }
     if (action === 'POST problems') return json(res, 200, { problems: await problemsIn(day) })
     if (action === 'POST open') {
