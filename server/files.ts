@@ -14,8 +14,11 @@ const starter = (day: Day, name: string) => readFileSync(campaign(day, 'starter'
 function fromV1(day: Day): string | null {
   const old = NIGHTS_DIR && join(NIGHTS_DIR, String(day.info.id).padStart(2, '0'), 'recipe.ts')
   if (!old || day.info.week !== 1 || !existsSync(old)) return null
-  return readFileSync(old, 'utf8')
-    .replace(/(['"])(?:\.\.\/\.\.\/src\/equipment\.ts|\.\/equipment\.ts)\1/g, `'#diner/${day.info.slug}'`)
+  return convertV1(readFileSync(old, 'utf8'), day.info.slug)
+}
+export function convertV1(code: string, slug: string) {
+  return code
+    .replace(/(['"])(?:\.\.\/\.\.\/src\/equipment\.ts|\.\/equipment\.ts)\1/g, `'#diner/${slug}'`)
     .replace(/(['"])\.\.\/\.\.\/src\/brain\.ts\1/g, "'#diner/brain'")
 }
 

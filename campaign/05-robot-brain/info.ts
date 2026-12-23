@@ -33,7 +33,7 @@ export const info: DayInfo = {
         name: 'The right input',
         text: "A name, a dish or a table number, not the guest's whole sentence.",
       },
-      { name: 'A tired guest', text: 'Someone asks about the "lasanya". The robot works it out.' },
+      { name: 'A tired guest', text: 'Someone misspells their dish. The robot works it out.' },
     ],
   },
   lesson: {

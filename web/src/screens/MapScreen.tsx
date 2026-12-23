@@ -39,7 +39,9 @@ function DayTile({ id, day }: { id: number; day?: DayInfo }) {
 
 export function MapScreen() {
   const save = useGame((s) => s.save)
-  const next = DAYS.find((d) => isOpen(save, d, DAYS) && countStars(starsOf(save, d.id)) < 3) ?? DAYS[0]!
+  // New days first, missing stars later.
+  const wants = (stars: number) => DAYS.find((d) => isOpen(save, d, DAYS) && countStars(starsOf(save, d.id)) < stars)
+  const next = wants(2) ?? wants(3) ?? DAYS[0]!
   const total = DAYS.reduce((sum, d) => sum + countStars(starsOf(save, d.id)), 0)
   return (
     <div className="map">
