@@ -1,0 +1,38 @@
+import { createStep, createWorkflow } from '@mastra/core/workflows'
+import { z } from 'zod'
+import { inventDish, servePlan } from './equipment.ts'
+
+const order = z.object({ orderId: z.string(), craving: z.string() })
+const plan = z.object({ planId: z.string(), name: z.string(), note: z.string() })
+
+// The robots serve whatever they dream up. The chef would like a word.
+const planStep = createStep({
+  id: 'plan',
+  inputSchema: order,
+  outputSchema: z.object({ plan }),
+  suspendSchema: z.object({ plan }),
+  resumeSchema: z.object({ approved: z.boolean(), note: z.string().optional() }),
+  execute: async ({ inputData, resumeData, suspendData, suspend }) => {
+    const invented = await inventDish(inputData)
+    return { plan: invented }
+  },
+})
+
+const serveStep = createStep({
+  id: 'serve',
+  inputSchema: z.object({ plan }),
+  outputSchema: z.object({ plan }),
+  execute: async ({ inputData, getInitData }) => {
+    await servePlan(getInitData<z.infer<typeof order>>(), inputData.plan)
+    return inputData
+  },
+})
+
+export const recipe = createWorkflow({
+  id: 'recipe',
+  inputSchema: order,
+  outputSchema: z.object({ plan }),
+})
+  .then(planStep)
+  .then(serveStep)
+  .commit()

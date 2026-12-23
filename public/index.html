@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Diner</title>
+<link rel="preload" href="/font/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="The diner">
+    <canvas id="scene" width="960" height="540" role="img" aria-label="Three robot cooks behind a diner counter at night, with a cat on the counter"></canvas>
+    <div id="speech" aria-live="polite"></div>
+    <div id="hud" hidden><span id="hud-left"></span><span id="hud-power" role="status"></span><span id="hud-right"></span></div>
+    <div id="title">
+      <h1>Robot Diner</h1>
+      <p>Run the night shift. Learn Mastra.</p>
+    </div>
+    <div id="card" hidden></div>
+    <div id="corner"><button class="quiet" id="home" hidden>All nights</button><button class="quiet" id="sound">Sound on</button></div>
+  </section>
+  <nav id="rail" aria-label="Nights"></nav>
+  <section id="controls" hidden></section>
+  <p id="say" aria-live="polite"></p>
+  <section id="panel" hidden></section>
+</main>
+<script type="module" src="/game.js"></script>
+</body>
+</html>

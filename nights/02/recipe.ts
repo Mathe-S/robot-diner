@@ -1,0 +1,48 @@
+import { createStep, createWorkflow, branch } from '@mastra/core/workflows'
+import { z } from 'zod'
+import { fetchFood, fry, makeToast, sendPlate, SoldOut } from './equipment.ts'
+
+const order = z.object({ orderId: z.string(), dish: z.string() })
+
+// The pantry door sticks sometimes, and some dishes are sold out.
+// Right now, any error sends the guest home hungry.
+const fetchStep = createStep({
+  id: 'fetch',
+  inputSchema: order,
+  outputSchema: order,
+  retries: 3,
+  execute: async ({ inputData }) => {
+   try {
+        await fetchFood(inputData)
+    } catch (error) {
+      if (error instanceof SoldOut) 
+        return { ...inputData, found: false }
+      throw error
+    }
+    return inputData
+  },
+})
+
+const fryStep = createStep({
+  id: 'fry',
+  inputSchema: order,
+  outputSchema: order,
+  retries: 3,
+  execute: async ({ inputData }) => {
+    await fry(inputData)
+    await sendPlate(inputData)
+    return inputData
+  },
+})
+
+export const recipe = createWorkflow({
+  id: 'recipe',
+  inputSchema: order,
+  outputSchema: z.any(),
+})
+  .then(fetchStep)
+.branch([
+  [async ({ inputData }) => inputData.found, fryStep],
+  [async ({ inputData }) => !inputData.found, toastStep],
+])
+  .commit()
