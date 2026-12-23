@@ -5,4 +5,7 @@ node_modules
 !.env.example
 *.backup.ts
 dist
-spikes/node_modules
+# The player's own code. Every copy of the game starts fresh.
+days/*/
+book/*.ts
+test-results
