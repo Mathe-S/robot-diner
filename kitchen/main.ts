@@ -48,10 +48,12 @@ async function open(): Promise<Serve> {
     if (!need.works(found[name])) throw new Error(`${file} must export ${need.name} named "${name}".`)
     if (kind === 'workflow' && found[name].committed === false) throw new Error(`The workflow "${name}" in ${file} is missing .commit() at the end.`)
   }
+  const recorder = createRecorder(send)
+  await recorder.learn(found)
   const setup: Setup = options.setup ? (await import(pathToFileURL(options.setup).href)).setup : standard
   return setup({
     exports: found, wanted: options.exports, database: options.database,
-    createMastra: mastraMaker(options.database, createRecorder(send)),
+    createMastra: mastraMaker(options.database, recorder),
     tracing: ({ ticket }) => ({ metadata: { ticket } }),
   })
 }

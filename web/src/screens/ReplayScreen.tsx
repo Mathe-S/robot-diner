@@ -6,6 +6,7 @@ import { go } from '../lib/router.ts'
 import { useGame } from '../state.ts'
 import { Robot, ROBOT_NAMES, STATIONS } from '../ui/Robot.tsx'
 import { StageView } from '../ui/Stage.tsx'
+import { useFeedSound } from '../ui/sound.ts'
 import { Steps, seconds } from '../ui/Steps.tsx'
 import { TopBar } from '../ui/TopBar.tsx'
 import { useRecording } from './useRecording.ts'
@@ -38,6 +39,8 @@ function Replay({ day, recording }: { day: DayInfo; recording: Recording }) {
   useEffect(() => { if (mistake) seek(Math.max(0, mistake.at - 1500)) }, [mistake])
   useEffect(() => { if (speed && now >= ms) setSpeed(0) }, [now, ms, speed])
   const play = (value: number) => { feed.play(value); setSpeed(value) }
+
+  useFeedSound(speed ? feed : null, day.place, day.id)
 
   const visit = visits.find((v) => v.ticket === picked)
   const steps = stepsOf(picked, spans, events).filter((s) => s.span.at <= now).map((s) => {

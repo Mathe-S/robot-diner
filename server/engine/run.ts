@@ -30,6 +30,8 @@ export type RunOptions = {
   speed?: number
   /** Wait before every piece of work until next() is called. */
   stepping?: boolean
+  /** A real model for this run: its name, and the variables that switch it on. Never set by tests, because it costs money. */
+  brain?: { model: string; env: Record<string, string> }
   onLive?: (live: Live) => void
 }
 export type Run = {
@@ -48,14 +50,23 @@ export function kitchenEnv() {
   return { ...Object.fromEntries(keep.flatMap((key) => (process.env[key] === undefined ? [] : [[key, process.env[key]]]))), NODE_ENV: 'production', MASTRA_TELEMETRY_DISABLED: '1' }
 }
 
-export function startRun({ day, scenario, variant, mode, dir, speed = 1, stepping = false, onLive }: RunOptions): Run {
+/** The player's code can read its own environment. A key in a message must still never reach a recording. */
+export function hide<T>(message: T, secrets: string[]): T {
+  let text = JSON.stringify(message)
+  for (const secret of secrets) if (secret) text = text.replaceAll(JSON.stringify(secret).slice(1, -1), 'hidden')
+  return JSON.parse(text) as T
+}
+
+export function startRun({ day, scenario, variant, mode, dir, speed = 1, stepping = false, brain, onLive }: RunOptions): Run {
   const id = `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}-${randomUUID().slice(0, 6)}`
   mkdirSync(TMP, { recursive: true })
   const database = join(TMP, `${id}.db`)
   const storage = new LibSQLStore({ id: 'diner-ledger', url: `file:${database}` })
   const clock = new Clock(speed)
-  const recording: Recording = { id, day: day.info.id, variant, mode, date: new Date().toISOString(), ms: 0, code: {}, events: [], spans: [], snapshots: [], report: {} }
+  const recording: Recording = { id, day: day.info.id, variant, mode, date: new Date().toISOString(), ms: 0, code: {}, events: [], spans: [], snapshots: [], report: {}, ...(brain && { model: brain.model }) }
   for (const name of readdirSync(dir)) if (name.endsWith('.ts')) recording.code[name] = readFileSync(join(dir, name), 'utf8')
+
+  const secrets = Object.entries(brain?.env ?? {}).filter(([name]) => !name.startsWith('DINER_')).map(([, value]) => value)
 
   const tickets: Ticket[] = scenario.guests.map((guest, index) => ({
     index, guest, runId: `${id}-${guest.id}`, robot: -1, state: 'waiting', startedAt: 0, plates: 0, served: [], work: [], steps: [], trouble: new Set(), thrown: new Set(),
@@ -252,15 +263,16 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   function startKitchen() {
     if (over) return
     const options: KitchenOptions = { dir, database: `file:${database}`, exports: day.info.exports, setup: day.ownKitchen ? join(CAMPAIGN, day.info.slug, 'kitchen.ts') : undefined }
-    const child = fork(KITCHEN, [JSON.stringify(options)], { execArgv: ['--import', 'tsx'], env: kitchenEnv(), stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+    const child = fork(KITCHEN, [JSON.stringify(options)], { execArgv: ['--import', 'tsx'], env: { ...kitchenEnv(), ...brain?.env }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
     kitchen = child
     // Real time: a loop in the player's code doesn't care how fast the diner runs.
     const slow = setTimeout(() => finish({ broken: 'The kitchen did not open within 20 seconds. Does your code loop forever?' }), 20_000)
     void done.then(() => clearTimeout(slow))
     child.on('exit', () => finish({ broken: 'The kitchen stopped by itself. The terminal has the details.' }))
     child.on('error', (error) => finish({ broken: error.message }))
-    child.on('message', (message: FromKitchen) => {
+    child.on('message', (raw: FromKitchen) => {
       if (over) return
+      const message = secrets.length ? hide(raw, secrets) : raw
       if (message.type === 'broken') return finish({ broken: message.message, at: message.at })
       if (message.type === 'use') return useTool(message)
       if (message.type === 'span') return onSpan(message)

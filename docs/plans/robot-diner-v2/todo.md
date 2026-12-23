@@ -40,8 +40,8 @@ flowchart LR
 Small experiments in `spikes/`, deleted at the end of the phase.
 
 - [x] 0.1 **You:** agree to `git init` in `robot-diner/`. There is no version control yet, so nothing can be undone. Add `.env` to `.gitignore`, check that no keys or databases are included, then commit everything as it is.
-- [ ] 0.2 Connect Monaco to `tsc --lsp --stdio` through a WebSocket: completion, hover, errors. Done when typing `.th` after a workflow offers `then` with its real type.
-- [ ] 0.3 Put the 3D mockup and Monaco on one page. Measure frames, memory and load time. Done when the numbers are written into the spec, along with a decision if they miss the target.
+- [x] 0.2 Connect Monaco to `tsc --lsp --stdio` through a WebSocket: completion, hover, errors. Done when typing `.th` after a workflow offers `then` with its real type.
+- [x] 0.3 Put the 3D mockup and Monaco on one page. Measure frames, memory and load time. Done when the numbers are written into the spec, along with a decision if they miss the target.
 - [x] 0.4 Run day 1's answer with `perStep: true`, kill the process between steps, and continue. Done when the exact sequence of calls is written down.
 - [x] 0.5 Record a workflow and an agent run through `run.stream()` and an observability exporter. Done when both give step and tool inputs, outputs and times for the `Recording` type.
 - [x] 0.6 Put the results into `spec.md` and delete `spikes/`.
@@ -73,28 +73,28 @@ Small experiments in `spikes/`, deleted at the end of the phase.
 
 ## Phase 3: Editor (parallel with 2 and 4)
 
-- [ ] 3.1 Language server bridge: start, restart after a crash, stop with the game. Only files in `days/` and `book/` can be opened.
-- [ ] 3.2 Adapter, part one: completion with automatic imports, hover, parameter hints, errors. Turn off Monaco's own TypeScript.
-- [ ] 3.3 Adapter, part two: definition, references, rename, quick fixes, semantic colours.
-- [ ] 3.4 Tabs per robot with unsaved marks. Opening Mastra's types shows them read-only.
-- [ ] 3.5 Prettier on save and by shortcut.
-- [ ] 3.6 Saving, and changes made in another editor: reload clean tabs, ask about changed ones. Done when tests show no typed text is ever lost.
-- [ ] 3.7 Friendlier error messages, carrying over the rules in `check.ts` (first typo only, name clashes).
-- [ ] 3.8 Snippets, three themes, shortcuts and a short shortcut list.
-- [ ] 3.9 Local history, and comparison with the starter, best version and answer.
+- [x] 3.1 Language server bridge: start, restart after a crash, stop with the game. Only files in `days/` and `book/` can be opened.
+- [x] 3.2 Adapter, part one: completion with automatic imports, hover, parameter hints, errors. Turn off Monaco's own TypeScript.
+- [x] 3.3 Adapter, part two: definition, references, rename, quick fixes, semantic colours.
+- [x] 3.4 Tabs per robot with unsaved marks. Opening Mastra's types shows them read-only.
+- [x] 3.5 Prettier on save and by shortcut.
+- [x] 3.6 Saving, and changes made in another editor: reload clean tabs, ask about changed ones. Done when tests show no typed text is ever lost.
+- [x] 3.7 Friendlier error messages, carrying over the rules in `check.ts` (first typo only, name clashes).
+- [x] 3.8 Snippets, three themes, shortcuts and a short shortcut list.
+- [x] 3.9 Local history, and comparison with the starter, best version and answer.
 
 ## Phase 4: 3D stage (parallel with 2 and 3)
 
-- [ ] 4.1 React Three Fiber stage with camera, light, automatic quality and pausing while hidden.
-- [ ] 4.2 Room kit from the mockup: walls, floor, counter, stove, shelves, stools, lamps, signs.
-- [ ] 4.3 Robots with poses: idle, walk, work, carry, think, confused, happy, asleep.
-- [ ] 4.4 Guests from parts, and the cat.
-- [ ] 4.5 **You:** choose whether to use CC0 prop packs. Claude shows names, sources, sizes and licences first. If not, props are built in code.
-- [ ] 4.6 The kitchen place: evening, rain, and the power cut.
-- [ ] 4.7 Event player: turns `DinerEvent`s into movement. It can play, pause, change speed and jump to any time. Done when jumping to a moment looks the same as playing up to it.
-- [ ] 4.8 Speech bubbles, names and numbers as HTML over the scene.
-- [ ] 4.9 Move the sounds over, and add footsteps and room sound.
-- [ ] 4.10 The readable list of events for computers without WebGL.
+- [x] 4.1 React Three Fiber stage with camera, light, automatic quality and pausing while hidden.
+- [x] 4.2 Room kit from the mockup: walls, floor, counter, stove, shelves, stools, lamps, signs.
+- [x] 4.3 Robots with poses: idle, walk, work, carry, think, confused, happy, asleep.
+- [x] 4.4 Guests from parts, and the cat.
+- [ ] 4.5 **You:** choose whether to use CC0 prop packs. Claude shows names, sources, sizes and licences first. If not, props are built in code. *(All props are built in code for now, and nothing had to be downloaded.)*
+- [x] 4.6 The kitchen place: evening, rain, and the power cut.
+- [x] 4.7 Event player: turns `DinerEvent`s into movement. It can play, pause, change speed and jump to any time. Done when jumping to a moment looks the same as playing up to it.
+- [x] 4.8 Speech bubbles, names and numbers as HTML over the scene.
+- [x] 4.9 Move the sounds over, and add footsteps and room sound.
+- [x] 4.10 The readable list of events for computers without WebGL.
 
 ## Phase 5: Day 1 complete
 
@@ -103,12 +103,12 @@ The first real milestone. Everything later copies this.
 - [x] 5.1 Town map with four places. Only the kitchen is open.
 - [x] 5.2 Morning paper, filled from `Briefing`.
 - [x] 5.3 Mini-game base (lanes, keys, timer, skip), and day 1's game moved from `hand.js` to the 3D stage.
-- [ ] 5.4 Workshop: editor, goals, hints, docs, answer.
-- [ ] 5.5 Test kitchen screen: guest, trouble, run, step by step, steps table, checks, saved failures.
+- [x] 5.4 Workshop: editor, goals, hints, docs, answer.
+- [x] 5.5 Test kitchen screen: guest, trouble, run, step by step, steps table, checks, saved failures.
 - [x] 5.6 The real day on the stage, with 1x and 2x speed.
 - [x] 5.7 Receipt: stars, guests, and a link to the line where it first went wrong.
 - [x] 5.8 Trace replay: timeline per robot, step details, saved state, jump to the mistake.
-- [ ] 5.9 Copy `nights/01/recipe.ts` to `days/01-lights-out/bolt.ts`, with the import paths changed in the copy. Done when the copy earns the same stars as before.
+- [x] 5.9 Copy `nights/01/recipe.ts` to `days/01-lights-out/bolt.ts`, with the import paths changed in the copy. Done when the copy earns the same stars as before.
 - [ ] 5.10 Browser tests from map to receipt. Check keyboard use, contrast, reduced motion and the performance target.
 - [ ] 5.11 **You:** play day 1. Write down what is confusing, slow or boring. Fix that before going on.
 
@@ -119,25 +119,25 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 - [x] 6.1 Day 2, the sticky pantry
 - [x] 6.2 Day 3, Saturday rush
 - [x] 6.3 Day 4, the head chef
-- [ ] 6.4 Day 5, a robot with a brain
-- [ ] 6.5 Bench for agents: show exactly which messages and tools the model saw.
+- [x] 6.4 Day 5, a robot with a brain
+- [x] 6.5 Bench for agents: show exactly which messages and tools the model saw.
 - [ ] 6.6 **You:** play days 2 to 5.
-- [ ] 6.7 Point `npm run play` at the new game. Remove `public/` and the old `src/`. Keep `nights/` until you say it can go.
+- [ ] 6.7 Point `npm run play` at the new game. *(Done. The old game still opens with `npm run play:old`.)* Remove `public/` and the old `src/` once you have played the new one. Keep `nights/` until you say it can go.
 
 ## Phase 7: Rewards (parallel with 6 and 8)
 
 - [x] 7.1 Coins for new stars and first mini-game wins. Done when tests show that replaying doesn't farm coins.
 - [x] 7.2 Recipe book: cards with your code, the customer question and the docs link.
 - [x] 7.3 Import mastered code through `#book/...`, with a clear message if a card isn't earned yet.
-- [ ] 7.4 Shop with looks for robots, cat, neon, jukebox and editor.
+- [x] 7.4 Shop with looks for robots, cat, neon, jukebox and editor.
 
 ## Phase 8: Brains (parallel with 6 and 7)
 
-- [ ] 8.1 Split `brain.ts` into reading the message, choosing a tool, filling input and answering. Day 5 gives the same results as before.
-- [ ] 8.2 Add the current model interface version and streaming.
-- [ ] 8.3 The stand-in embedder and its concept table, with tests for pairs that must be near and far.
-- [ ] 8.4 Real model switch: key and model name from `.env`, a clear "no key" state, a question before the first paid run, and tokens used.
-- [ ] 8.5 Tests that the stand-in never reads the player's code, and that the key never reaches the browser, recordings or logs.
+- [x] 8.1 Split `brain.ts` into reading the message, choosing a tool, filling input and answering. Day 5 gives the same results as before.
+- [x] 8.2 Add the current model interface version and streaming.
+- [x] 8.3 The stand-in embedder and its concept table, with tests for pairs that must be near and far.
+- [x] 8.4 Real model switch: key and model name from `.env`, a clear "no key" state, a question before the first paid run, and tokens used.
+- [x] 8.5 Tests that the stand-in never reads the player's code, and that the key never reaches the browser, recordings or logs.
 
 ## Phase 9: Week 2, the dining room (needs 6 and 8)
 

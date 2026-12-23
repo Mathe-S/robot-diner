@@ -13,6 +13,7 @@ import { startRun, type Run } from './engine/run.ts'
 import { dirOf, ensureFiles, knows, readFile, readFiles, readSet, saveFile } from './files.ts'
 import { hasCard, readCard, writeCard } from './book.ts'
 import { bodyOf, HttpError, isAllowed, json } from './http.ts'
+import { modelStatus, realModel } from './env.ts'
 import { attachLsp } from './lsp.ts'
 import { DATA_DIR, DAYS_DIR, ROOT } from './paths.ts'
 import { Store } from './store.ts'
@@ -28,6 +29,8 @@ export type App = { port: number; close: () => Promise<void> }
 
 export async function startApp({ port, dev = false }: { port: number; dev?: boolean }): Promise<App> {
   const store = new Store(DATA_DIR)
+  // Real models cost money, so every evening at the diner starts with the stand-in.
+  if (store.save.settings.brain === 'real') store.update({ ...store.save, settings: { ...store.save.settings, brain: 'standin' } })
   const listeners = new Set<ServerResponse>()
   /** The real day or the test that is going on. */
   let current: { run: Run; mode: 'day' | 'bench' } | null = null
@@ -80,6 +83,13 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
     } finally { starting = false }
   }
 
+  function brainFor() {
+    if (store.save.settings.brain !== 'real') return undefined
+    const brain = realModel()
+    if (!brain) throw new HttpError(422, modelStatus().reason ?? 'The real model is not ready.')
+    return brain
+  }
+
   const text = (value: unknown, what: string) => { if (typeof value !== 'string') throw new HttpError(400, `Missing: ${what}.`); return value }
   const speedOf = (value: unknown) => (value === 2 || value === 4 ? value : 1)
 
@@ -101,10 +111,12 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
     if (route === 'POST settings') {
       const body = await bodyOf(req)
       const next = { ...store.save.settings } as Record<string, unknown>
+      if (body.brain === 'real' && !modelStatus().available) throw new HttpError(422, modelStatus().reason ?? 'The real model is not ready.')
       for (const key of Object.keys(SETTINGS)) if (typeof body[key] === typeof next[key]) next[key] = body[key]
       store.update({ ...store.save, settings: next as Settings })
       return json(res, 200, { save: store.save })
     }
+    if (route === 'GET model') return json(res, 200, modelStatus())
     if (route === 'POST import-v1') {
       const { nights } = await bodyOf(req)
       if (nights && typeof nights === 'object') store.update(importV1(store.save, nights as Record<string, { stars?: unknown }>))
@@ -153,7 +165,7 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
       const { speed } = await bodyOf(req)
       const run = await guarded(day, () => {
         const variant = pickVariant(day)
-        const run = startRun({ day, scenario: variant, variant: variant.id, mode: 'day', dir: dirOf(day), speed: speedOf(speed), onLive: broadcast })
+        const run = startRun({ day, scenario: variant, variant: variant.id, mode: 'day', dir: dirOf(day), brain: brainFor(), speed: speedOf(speed), onLive: broadcast })
         launch(run, 'day')
         void run.done.then((result) => dayDone(day, result))
         return run
@@ -170,7 +182,7 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
       const trouble = day.info.bench.trouble.map((t) => t.id).filter((id) => asked.includes(id))
       const run = await guarded(day, () => {
         current?.run.stop('Another test started.')
-        const run = startRun({ day, scenario: benchScenario(guest, trouble), variant: 'bench', mode: 'bench', dir: dirOf(day), speed: speedOf(body.speed), stepping: body.stepping === true, onLive: broadcast })
+        const run = startRun({ day, scenario: benchScenario(guest, trouble), variant: 'bench', mode: 'bench', dir: dirOf(day), brain: brainFor(), speed: speedOf(body.speed), stepping: body.stepping === true, onLive: broadcast })
         launch(run, 'bench')
         void run.done.then(({ recording }) => store.addRun(recording))
         return run

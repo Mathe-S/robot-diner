@@ -100,6 +100,7 @@ export type DayInfo = {
 
 // ---------- runs ----------
 
+export type OfferedTool = { name: string; description?: string; takes?: Record<string, string> }
 export type Span = {
   id: string
   parent?: string
@@ -112,6 +113,10 @@ export type Span = {
   input?: unknown
   output?: unknown
   error?: string
+  /** Model calls only. */
+  tokens?: { in: number; out: number }
+  /** Model calls only: the tools it could choose from, as the model sees them. */
+  offered?: OfferedTool[]
 }
 export type Snapshot = { at: number; ticket: string; steps: StepStatus[] }
 export type RunMode = 'day' | 'bench'
@@ -127,6 +132,8 @@ export type Recording = {
   spans: Span[]
   snapshots: Snapshot[]
   report: Report
+  /** The real model that did the thinking. Missing for the stand-in. */
+  model?: string
   /** What this day added to the save file. */
   earned?: { stars: number; coins: number }
 }
@@ -162,6 +169,7 @@ export type Settings = {
   theme: 'evening' | 'daylight' | 'contrast'
   brain: 'standin' | 'real'
 }
+export type BrainStatus = { available: boolean; model: string | null; reason?: string }
 export type Save = {
   version: 1
   coins: number

@@ -42,7 +42,8 @@ export function stepsOf(ticket: string, spans: readonly Span[], events: readonly
   const tries = new Map<string, number>()
   const uses = usesOf(ticket, events)
   return (steps.length ? steps : own.filter((s) => s.kind !== 'processor')).map((span) => {
-    const attempt = (tries.get(span.name) ?? 0) + 1
+    // Thinking twice is normal. Doing a step twice is not.
+    const attempt = span.kind === 'step' ? (tries.get(span.name) ?? 0) + 1 : 1
     tries.set(span.name, attempt)
     const ended = span.ms !== undefined
     const end = endOf(span, events) ?? Infinity

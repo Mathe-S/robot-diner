@@ -24,7 +24,7 @@ export function LiveScreen({ day }: { day: DayInfo }) {
   const connected = useLive((s) => s.connected)
   const [text, setText] = useState('')
   const [idle, setIdle] = useState(false)
-  useFeedSound(run?.feed ?? null, day.place)
+  useFeedSound(run?.feed ?? null, day.place, day.id)
   useEffect(() => onLive((live) => { if ('event' in live) { const words = caption(live.event); if (words) setText(words) } }), [])
   useEffect(() => { if (run) return setIdle(false); const wait = setTimeout(() => setIdle(true), 1500); return () => clearTimeout(wait) }, [run])
 

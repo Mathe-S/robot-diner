@@ -1,5 +1,5 @@
 /** Turns Mastra's traces into the spans that the test kitchen and the replay show. */
-import type { Span } from '../shared/types.ts'
+import type { OfferedTool, Span } from '../shared/types.ts'
 import type { FromKitchen } from './messages.ts'
 
 const KINDS: Record<string, Span['kind']> = { workflow_step: 'step', tool_call: 'tool', model_inference: 'model', processor_run: 'processor' }
@@ -14,9 +14,30 @@ export function trim(value: unknown): unknown {
   return text.length <= LIMIT ? JSON.parse(text) : `${text.slice(0, LIMIT)}... (cut short)`
 }
 
+type Field = { type?: unknown; enum?: unknown[]; description?: string }
+/** What a model is told about a tool: its description, and each field with its type. */
+export function offerOf(name: string, tool: any): OfferedTool {
+  let takes: Record<string, string> | undefined
+  try {
+    const { properties } = tool.inputSchema['~standard'].jsonSchema.input({ target: 'draft-07' }) as { properties?: Record<string, Field> }
+    takes = Object.fromEntries(Object.entries(properties ?? {}).map(([field, { type, enum: options, description }]) => [field, [options ? options.join(' or ') : typeof type === 'string' ? type : 'anything', description].filter(Boolean).join(', ')]))
+  } catch { /* Some tools have no schema, or one that JSON can't describe. */ }
+  return { name, description: tool.description, takes }
+}
+
 export function createRecorder(send: (message: FromKitchen) => void) {
   const tickets = new Map<string, string>()
+  const known = new Map<string, OfferedTool>()
   return {
+    /** The traces only name the tools. This fills in the rest, for the agents that the player exports. */
+    async learn(exports: Record<string, any>) {
+      for (const value of Object.values(exports)) {
+        if (typeof value?.generate !== 'function' || typeof value.listTools !== 'function') continue
+        // Tools can depend on the guest, and there is no guest yet.
+        const tools = await Promise.resolve().then(() => value.listTools()).catch(() => ({}))
+        for (const [name, tool] of Object.entries(tools ?? {})) known.set(name, offerOf(name, tool))
+      }
+    },
     name: 'diner-recorder',
     async exportTracingEvent(event: any) {
       const span = event.exportedSpan
@@ -31,8 +52,10 @@ export function createRecorder(send: (message: FromKitchen) => void) {
         ended: event.type === 'span_ended',
         span: {
           id: span.id, parent: span.parentSpanId, ticket, kind,
-          name: /'(.+)'/.exec(span.name)?.[1] ?? span.name,
+          name: kind === 'model' ? `thinking ${(span.attributes?.stepIndex ?? 0) + 1}` : (/'(.+)'/.exec(span.name)?.[1] ?? span.name),
           input: trim(span.input), output: trim(span.output), error: span.errorInfo?.message,
+          ...(kind === 'model' && { offered: ((span.attributes?.availableTools ?? []) as string[]).map((name) => known.get(name) ?? { name }) }),
+          ...(kind === 'model' && span.attributes?.usage && { tokens: { in: span.attributes.usage.inputTokens ?? 0, out: span.attributes.usage.outputTokens ?? 0 } }),
         },
       })
     },

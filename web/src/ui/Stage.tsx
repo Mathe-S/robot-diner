@@ -14,10 +14,11 @@ export function useLessMotion() {
 /** The 3D scene with the player's settings. Loaded only when a screen needs it. */
 export function StageView({ place, feed }: { place: PlaceId; feed: Feed | null }) {
   const quality = useGame((s) => s.save.settings.quality)
+  const wearing = useGame((s) => s.save.wearing)
   const lessMotion = useLessMotion()
   return (
     <div className="stage">
-      <Suspense fallback={<p className="stage-wait soft">Setting the tables</p>}><Lazy place={place} feed={feed} quality={quality} lessMotion={lessMotion} /></Suspense>
+      <Suspense fallback={<p className="stage-wait soft">Setting the tables</p>}><Lazy place={place} feed={feed} quality={quality} lessMotion={lessMotion} wearing={wearing} /></Suspense>
     </div>
   )
 }

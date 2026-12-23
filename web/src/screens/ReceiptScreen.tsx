@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { countStars, isOpen } from '../../../shared/progress.ts'
 import { firstMistake } from '../../../shared/recording.ts'
 import type { DayInfo, Spot, Work } from '../../../shared/types.ts'
@@ -7,6 +7,7 @@ import { DAYS } from '../lib/campaign.ts'
 import { go } from '../lib/router.ts'
 import { useGame } from '../state.ts'
 import { Link } from '../ui/Link.tsx'
+import { sound } from '../ui/sound.ts'
 import { Star } from '../ui/Stars.tsx'
 import { TopBar } from '../ui/TopBar.tsx'
 import { useRecording } from './useRecording.ts'
@@ -27,6 +28,11 @@ export function ReceiptScreen({ day, run }: { day: DayInfo; run: string }) {
   const { recording, error } = useRecording(run)
   const save = useGame((s) => s.save)
   const mistake = useMemo(() => recording && firstMistake(recording), [recording])
+  const tokens = useMemo(() => (recording?.model ? recording.spans.reduce((sum, s) => ({ in: sum.in + (s.tokens?.in ?? 0), out: sum.out + (s.tokens?.out ?? 0) }), { in: 0, out: 0 }) : null), [recording])
+  useEffect(() => {
+    const timers = recording?.report.goals?.flatMap((won, i) => (won ? [setTimeout(() => sound.star(i), 300 + i * 350)] : []))
+    return () => timers?.forEach(clearTimeout)
+  }, [recording])
   const next = DAYS.find((d) => d.id === day.id + 1)
   const toCode = (spot: Spot) => { useGame.setState({ pending: { day: day.id, spot } }); go({ screen: 'workshop', day: day.id }) }
   if (!recording) return <><TopBar back={{ to: { screen: 'map' }, label: 'Town' }} title="Receipt" /><p className="center soft">{error ?? 'Printing the receipt'}</p></>
@@ -59,6 +65,7 @@ export function ReceiptScreen({ day, run }: { day: DayInfo; run: string }) {
           <h1>{report.broken ? 'The diner closed early' : won === 3 ? 'A perfect day' : won ? 'Getting there' : 'A rough day'}</h1>
           {report.broken && <div className="alert"><p>{report.broken}</p>{report.at && <button className="button small" onClick={() => toCode(report.at!)}>Show the line</button>}</div>}
           {goals && <ol className="goal-list big">{day.briefing.goals.map((g, i) => <li key={g.name} className={goals[i] ? 'won' : ''}><Star on={goals[i]!} size={34} /><div><b>{g.name}</b><p className="soft">{g.text}</p></div></li>)}</ol>}
+          {tokens && <p className="soft">{recording.model} read {tokens.in.toLocaleString()} tokens and wrote {tokens.out.toLocaleString()}.</p>}
           {report.verdict && <p className="verdict">{report.verdict}</p>}
           {mistake && won < 3 && !report.broken && (
             <section className="mistake panel">

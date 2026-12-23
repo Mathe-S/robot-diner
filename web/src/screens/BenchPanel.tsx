@@ -26,7 +26,7 @@ export function BenchPanel({ day, start, onSpot, request }: BenchProps) {
   const [failures, setFailures] = useState<Failure[]>([])
   const run = useLive((s) => (s.run?.mode === 'bench' ? s.run : null))
   const running = !!run && !run.report
-  useFeedSound(run?.feed ?? null, day.place)
+  useFeedSound(run?.feed ?? null, day.place, day.id)
 
   useEffect(() => { void api.failures(day.id).then((r) => setFailures(r.failures)).catch(() => {}) }, [day.id])
 

@@ -15,13 +15,21 @@ const textOf = (content: unknown): string => typeof content === 'string' ? conte
   }).join('\n') : JSON.stringify(content)
 const ROLES: Record<string, string> = { system: 'Instructions', user: 'Guest', assistant: 'Robot', tool: 'Tool' }
 
+/** The tools it could choose from. A model never sees the code behind them. */
+function Offered({ tools }: { tools: NonNullable<Span['offered']> }) {
+  return (
+    <div className="value"><h4>{tools.length ? 'It could choose from these tools' : 'It had no tools'}</h4>
+      <ul className="messages">{tools.map((t) => <li key={t.name}><b>{t.name}</b><p>{t.description ?? 'No description'}</p>{t.takes && <p className="soft">{Object.entries(t.takes).map(([field, type]) => `${field}: ${type}`).join('\n')}</p>}</li>)}</ul>
+    </div>
+  )
+}
 /** What the model read before it answered, as a conversation. */
 function ModelSaw({ span }: { span: Span }) {
   const input = span.input as { messages?: Message[] } | Message[] | undefined
   const messages = Array.isArray(input) ? input : input?.messages
   if (!messages?.length) return <Value label="The model saw" value={span.input} />
   return (
-    <div className="value"><h4>The model saw exactly this</h4>
+    <div className="value"><h4>The model read exactly this</h4>
       <ol className="messages">{messages.map((m, i) => <li key={i} className={m.role}><b>{ROLES[m.role] ?? m.role}</b><p>{textOf(m.content)}</p></li>)}</ol>
     </div>
   )
@@ -29,7 +37,7 @@ function ModelSaw({ span }: { span: Span }) {
 export function SpanDetails({ span }: { span: Span }) {
   return (
     <>
-      {span.kind === 'model' ? <ModelSaw span={span} /> : <Value label="Input" value={span.input} />}
+      {span.kind === 'model' ? <><ModelSaw span={span} />{span.offered && <Offered tools={span.offered} />}</> : <Value label="Input" value={span.input} />}
       <Value label="Output" value={span.output} />
       {span.error && <Value label="Error" value={span.error} />}
     </>

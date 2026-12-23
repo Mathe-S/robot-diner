@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ITEMS, SLOTS, type Item } from '../../../shared/shop.ts'
 import { api } from '../lib/api.ts'
 import { useGame } from '../state.ts'
+import { sound } from '../ui/sound.ts'
 import { StageView } from '../ui/Stage.tsx'
 import { TopBar } from '../ui/TopBar.tsx'
 
@@ -34,7 +35,7 @@ export function ShopScreen() {
                         const on = wearing[s.slot] === item.id
                         return <button key={s.slot} className="button small" aria-pressed={on} onClick={() => void act(api.wear(s.slot, on ? null : item.id), on ? `${item.name} is back in the box.` : `${s.name}: ${item.name.toLowerCase()}.`)}>{item.for === 'robot' ? s.name : on ? 'In use' : 'Use it'}</button>
                       })}</div>
-                    ) : <button className="button small main" aria-disabled={short > 0 || undefined} onClick={() => (short > 0 ? setMessage(`You need ${short} more coins for that.`) : void act(api.buy(item.id), `${item.name} is yours.`))}>{item.price} coins</button>}
+                    ) : <button className="button small main" aria-disabled={short > 0 || undefined} onClick={() => (short > 0 ? setMessage(`You need ${short} more coins for that.`) : (sound.play('coin'), void act(api.buy(item.id), `${item.name} is yours.`)))}>{item.price} coins</button>}
                   </li>
                 )
               })}

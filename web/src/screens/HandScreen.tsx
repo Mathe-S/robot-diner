@@ -18,7 +18,7 @@ export function HandScreen({ day }: { day: DayInfo }) {
   const [earned, setEarned] = useState(0)
   const won = view.result?.mistakes === 0
   const end = useRef<HTMLHeadingElement>(null)
-  useFeedSound(game, day.place)
+  useFeedSound(game, day.place, day.id)
 
   useEffect(() => {
     if (!started) return

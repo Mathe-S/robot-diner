@@ -1,35 +1,50 @@
 # Robot Diner
 
-A game that teaches Mastra, five nights long.
+A game that teaches [Mastra](https://mastra.ai), one day at a time. You read the morning paper, write real Mastra code for three robots, test it in the test kitchen, and open the diner. Then you find out what you forgot.
 
 ```bash
 npm install
 npm run play
 ```
 
-Then open http://localhost:4747. No API keys needed.
+The game opens at http://localhost:4747. You need Node 22.13 or newer. You need no API key, and playing costs nothing.
 
-Every night has two acts. First you run the diner by hand and feel the problem. Then you write the robots' instructions in real Mastra code, and the robots run the night with it. Two stars open the next night.
+## A day at the diner
 
-| Night | You learn |
-| --- | --- |
-| 1. The lights go out | Steps, snapshots, crash recovery, idempotency keys |
-| 2. The sticky pantry | `retries`, errors as results, `.branch()` |
-| 3. Saturday rush | `.map()`, `.foreach()` with concurrency, `.parallel()`, nested workflows |
-| 4. The head chef | `suspend()`, `resumeData`, `suspendData`, approval |
-| 5. A robot with a brain | `Agent`, `createTool`, descriptions, schemas, helpful errors |
+1. **The morning paper** tells you what will happen and what earns the three stars. It leaves out the exact timing.
+2. **By hand** is a short mini-game where you feel the problem yourself. You can skip it.
+3. **The workshop** is where you write the code, one file per robot. The editor knows Mastra: completion, types, errors in plain words, formatting on save.
+4. **The test kitchen** plays one guest with any trouble you pick, at full speed or step by step, and shows what every step and every model call saw. You can write your own checks too.
+5. **Opening time.** The robots run the day with your code. Two stars open the next day.
+6. **The receipt and the replay** show what went wrong first, and in which line.
+
+Three stars put your code in the recipe book. Later days can import it from there. Coins buy hats, which do nothing at all.
 
 ## What is real
 
-The kitchen is a separate Node process running Mastra with LibSQL storage. A power cut kills it with SIGKILL, and a new process picks up the unfinished runs. The only shortcut is a one second lease on each run, where Mastra's default is fifteen.
+- **The kitchen** is a separate Node process running Mastra with LibSQL storage. A power cut kills it with SIGKILL, and a new process picks up the unfinished runs. One shortcut: a dead kitchen loses its hold on a run after one second. Mastra's default is fifteen.
+- **The code** is Mastra as you would write it at work. Only the equipment, such as `chop` and `fry`, belongs to the game.
+- **The robots' brain** is a small stand-in, so the game is free and plays the same every time. It sees only what a real model sees: messages, and each tool's name, description and input schema. It never sees your code.
 
-On night five the model is a small stand-in (`src/brain.ts`), so the night is free and plays the same every time. It sees what a real model sees: the message, and each tool's name, description and input schema.
+Want a real model? Copy `.env.example` to `.env`, fill in the model and your own key, and switch it on in the settings. Your provider charges you for each answer. The key never reaches the browser or the recordings.
 
-## Files
+## Good to know
 
-- `nights/0N/recipe.ts` is yours. The game creates it from `starter.ts` if it is missing, and never overwrites it unless you restore the starter.
-- `nights/0N/answer.ts` is one answer worth three stars.
-- `src/nights/0N.ts` holds the rules of a night, `src/shift.ts` runs it, `src/kitchen.ts` is the Mastra process.
-- `public/` is the game in the browser. `hand.js` has the five hand-played acts, and `scene.js` draws everything.
+- The game runs the code you write with your own rights, like any program you start. Only play with code you trust, and read a friend's recipe before you run it.
+- The server listens on your own computer only and refuses other websites.
+- Your code is in `days/`, your recipe book in `book/`, and your stars in `.data/`. Git ignores all three. You can also edit the files in your own editor while the game is open.
+- It was built and tested on macOS. Windows is untested.
 
-Pixelify Sans is used under the SIL Open Font License, included in `public/font`.
+## For builders
+
+```bash
+npm run dev     # the game with live reload
+npm run check   # types and tests
+npm run e2e     # the first day in a real browser
+```
+
+- [How to add a day](docs/adding-a-day.md)
+- `campaign/` has the days: texts, rules, starters, answers and cheats that must fail
+- `server/engine/` runs a day, `kitchen/` is the Mastra process, `web/` is the page
+
+The fonts are used under the SIL Open Font License.

@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "node --import tsx server/main.ts --dev",
     "build": "vite build web",
-    "play": "node --import tsx src/server.ts",
+    "play": "node server/start.mjs",
+    "play:old": "node --import tsx src/server.ts",
     "types": "tsc -p tsconfig.game.json & a=$!; tsc -p web/tsconfig.json & b=$!; wait $a && wait $b",
-    "start": "node server/start.mjs",
+    "start": "npm run play",
     "test": "vitest run",
     "e2e": "vite build web --logLevel warn && playwright test",
     "check": "npm run types && npm test"

@@ -1,4 +1,4 @@
-import type { CheckResult, Failure, FileState, Problem, Recording, RunSummary, Save, Settings } from '../../../shared/types.ts'
+import type { BrainStatus, CheckResult, Failure, FileState, Problem, Recording, RunSummary, Save, Settings } from '../../../shared/types.ts'
 
 export class ApiError extends Error {
   status: number
@@ -20,6 +20,7 @@ export type BenchStart = { guest?: string; trouble?: string[]; failure?: string;
 export const api = {
   state: () => call<{ save: Save; busy: 'day' | 'bench' | null }>('GET', 'state'),
   settings: (settings: Partial<Settings>) => call<{ save: Save }>('POST', 'settings', settings),
+  model: () => call<BrainStatus>('GET', 'model'),
   importV1: (nights: unknown) => call<{ save: Save }>('POST', 'import-v1', { nights }),
   files: (day: number) => call<{ dir: string; files: FileState[] }>('GET', `day/${day}/files`),
   answer: (day: number) => call<{ files: { name: string; code: string }[] }>('GET', `day/${day}/answer`),

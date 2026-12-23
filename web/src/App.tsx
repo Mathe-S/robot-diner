@@ -14,6 +14,7 @@ import { ReplayScreen } from './screens/ReplayScreen.tsx'
 import { ShopScreen } from './screens/ShopScreen.tsx'
 import { loadGame, useGame } from './state.ts'
 import { Link } from './ui/Link.tsx'
+import { useSoundSettings } from './ui/sound.ts'
 
 const Workshop = lazy(async () => ({ default: (await import('./screens/WorkshopScreen.tsx')).WorkshopScreen }))
 
@@ -37,6 +38,7 @@ function Screen() {
 
 export function App() {
   const { theme, motion } = useGame((s) => s.save.settings)
+  useSoundSettings()
   useEffect(() => { void loadGame(); connect() }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
