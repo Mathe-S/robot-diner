@@ -1,7 +1,7 @@
 /** Runs one day or one test: seats guests, starts the kitchen, cuts the power, records everything. */
 import { fork, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LibSQLStore } from '@mastra/libsql'
@@ -47,6 +47,15 @@ export type Run = {
   stop: (reason?: string) => void
 }
 
+let swept = false
+/** A game that was closed in the middle of a day leaves its database behind. No day lasts an hour. */
+export function sweep(folder = TMP) {
+  for (const name of readdirSync(folder)) {
+    const path = join(folder, name)
+    if (/\.db(-wal|-shm)?$/.test(name) && Date.now() - (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) > 3_600_000) rmSync(path, { force: true })
+  }
+}
+
 /** The kitchen runs the player's code, so it gets only what Node needs to start. */
 export function kitchenEnv() {
   const keep = ['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'TZ', 'SystemRoot', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA']
@@ -63,6 +72,7 @@ export function hide<T>(message: T, secrets: string[]): T {
 export function startRun({ day, scenario, variant, mode, dir, speed = 1, stepping = false, brain, onLive }: RunOptions): Run {
   const id = `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}-${randomUUID().slice(0, 6)}`
   mkdirSync(TMP, { recursive: true })
+  if (!swept) { swept = true; sweep() }
   const database = join(TMP, `${id}.db`)
   const storage = new LibSQLStore({ id: 'diner-ledger', url: `file:${database}` })
   const clock = new Clock(speed)
