@@ -4,6 +4,7 @@ import type { FromKitchen } from './messages.ts'
 
 const KINDS: Record<string, Span['kind']> = { workflow_step: 'step', tool_call: 'tool', model_inference: 'model', processor_run: 'processor' }
 const LIMIT = 6000
+const LEARN_MS = 3000
 
 /** Traces can hold anything. Keep what JSON can carry, and keep it small. */
 export function trim(value: unknown): unknown {
@@ -33,8 +34,9 @@ export function createRecorder(send: (message: FromKitchen) => void) {
     async learn(exports: Record<string, any>) {
       for (const value of Object.values(exports)) {
         if (typeof value?.generate !== 'function' || typeof value.listTools !== 'function') continue
-        // Tools can depend on the guest, and there is no guest yet.
-        const tools = await Promise.resolve().then(() => value.listTools()).catch(() => ({}))
+        // Tools can depend on the guest, and there is no guest yet. They can also come over a line that never answers.
+        const late = new Promise<{}>((resolve) => { setTimeout(resolve, LEARN_MS, {}).unref() })
+        const tools = await Promise.race([Promise.resolve().then(() => value.listTools()).catch(() => ({})), late])
         for (const [name, tool] of Object.entries(tools ?? {})) known.set(name, offerOf(name, tool))
       }
     },
