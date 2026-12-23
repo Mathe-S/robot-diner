@@ -33,7 +33,7 @@ Want a real model? Copy `.env.example` to `.env`, fill in the model and your own
 - The game runs the code you write with your own rights, like any program you start. Only play with code you trust, and read a friend's recipe before you run it.
 - The server listens on your own computer only and refuses other websites.
 - Your code is in `days/`, your recipe book in `book/`, and your stars in `.data/`. Git ignores all three. You can also edit the files in your own editor while the game is open.
-- It was built and tested on macOS. Windows is untested.
+- It was built and tested on macOS. Linux and Windows are untested.
 
 ## For builders
 
@@ -43,7 +43,7 @@ npm run check   # types and tests
 npm run e2e     # the first day in a real browser
 ```
 
-- [How to add a day](docs/adding-a-day.md)
+- [How the game works](docs/features/robot-diner.md), [how to add a day](docs/adding-a-day.md) and [what is still open](docs/backlog.md)
 - `campaign/` has the days: texts, rules, starters, answers and cheats that must fail
 - `server/engine/` runs a day, `kitchen/` is the Mastra process, `web/` is the page
 

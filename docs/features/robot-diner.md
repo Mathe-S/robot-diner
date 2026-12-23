@@ -66,6 +66,8 @@ Why it is built this way: [the kitchen is its own process](../adr/0001-the-kitch
 
 - **Variants.** Every day has at least three, equally hard. A real day never picks the same one twice in a row, so code written for one guest or moment fails.
 - **Unfair power cuts.** Work that finished less than 250 real milliseconds before the dark may not be saved yet. It isn't counted as a repeat, unless the robot had already moved on.
+- **Slow computers.** Diner time runs on while real work is done, so a busy computer costs patience. The diner closes after 100 seconds, but not while robots are still getting things done. A check that fails on an overloaded computer is played again at a lower speed before it counts. Tests do the same with the answers.
+- **"Again"** means that a robot did the same thing for the same guest before. Work that nobody needed is only marked as wrong.
 - **The test kitchen** uses the same engine and a real Mastra process with its own database. Step by step holds back the answer of each piece of equipment while diner time stands still. It works for workflows and agents alike.
 - **Files on disk are the truth.** Code can be edited in another editor at the same time. Unchanged tabs reload, and changed tabs ask which version to keep.
 - **The stand-in brain** sees only the messages, tools and schemas of the call. It is free and always answers the same. It obeys tricks and invents missing details, so unprotected code really fails.
@@ -84,3 +86,7 @@ Why it is built this way: [the kitchen is its own process](../adr/0001-the-kitch
 Every day is tested by playing it. For each variant the starter must run and miss a star, and the answer must earn three. Every cheat must fail the goal it is meant to fail. Mastra is pinned to an exact version, so an upgrade means running all days again.
 
 The target is 60 frames a second at 1440x900, with fewer than 150 draw calls and 200 thousand triangles.
+
+The whole game works with a keyboard. Page changes move the title and the focus, and a key that the editor lists under Shortcuts lets Tab leave the code.
+
+What is still open is in the [backlog](../backlog.md).
