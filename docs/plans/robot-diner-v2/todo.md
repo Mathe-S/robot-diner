@@ -176,10 +176,10 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 
 ## Phase 12: Ready to share
 
-- [ ] 12.1 First start: check the Node version, install, create folders, open the browser. Clear messages when something is missing.
-- [ ] 12.2 README: how to play, what is real, what is a stand-in, and the note about running your own code.
+- [x] 12.1 First start: check the Node version, install, create folders, open the browser. Clear messages when something is missing.
+- [x] 12.2 README: how to play, what is real, what is a stand-in, and the note about running your own code.
 - [ ] 12.3 Test a fresh copy in an empty folder, on macOS and in a Linux container. Say clearly that Windows is untested, unless it gets tested.
-- [ ] 12.4 Licences for the font, props and packages.
+- [x] 12.4 Licences for the font, props and packages.
 - [ ] 12.5 Full pass on speed, accessibility and wording across all 20 days.
 - [ ] 12.6 **You:** decide whether and where to publish it.
 

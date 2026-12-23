@@ -34,7 +34,7 @@ function DayTile({ id, day }: { id: number; day?: DayInfo }) {
   const stars = day ? starsOf(save, day.id) : null
   const inside = <><House n={id} stars={stars} open={open} boss={day?.boss ?? (id === 10 || id === 15 || id === 20)} /><span className="tile-text"><b>Day {id}</b><span>{day?.title ?? 'Being built'}</span></span></>
   if (!open) return <div className="tile closed">{inside}<span className="visually-hidden">{day ? 'Not open yet' : 'This day does not exist yet'}</span></div>
-  return <Link to={{ screen: 'paper', day: day.id }} className="tile" aria-label={`Day ${id}: ${day.title}. ${countStars(stars!)} of 3 stars.`}>{inside}</Link>
+  return <Link to={{ screen: 'paper', day: day.id }} className="tile" aria-label={`Day ${id}: ${day.title}, ${countStars(stars!)} of 3 stars.`}>{inside}</Link>
 }
 
 export function MapScreen() {

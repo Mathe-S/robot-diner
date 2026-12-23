@@ -47,4 +47,4 @@ npm run e2e     # the first day in a real browser
 - `campaign/` has the days: texts, rules, starters, answers and cheats that must fail
 - `server/engine/` runs a day, `kitchen/` is the Mastra process, `web/` is the page
 
-The fonts are used under the SIL Open Font License.
+The 3D models, music and sounds are made in code for this game. The fonts (Lilita One, Nunito, Young Serif and JetBrains Mono) are under the SIL Open Font License. All other packages have open licences, mostly MIT and Apache 2.0.

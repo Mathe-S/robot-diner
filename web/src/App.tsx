@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { isOpen } from '../../shared/progress.ts'
 import { DAYS, dayOf } from './lib/campaign.ts'
 import { connect } from './lib/live.ts'
-import { useRoute } from './lib/router.ts'
+import { pathOf, useRoute, type Route } from './lib/router.ts'
 import { GAMES } from './play/games/index.ts'
 import { BookScreen } from './screens/BookScreen.tsx'
 import { HandScreen } from './screens/HandScreen.tsx'
@@ -36,9 +36,28 @@ function Screen() {
   return <PaperScreen day={day} />
 }
 
+const NAMES: Record<Route['screen'], string> = { map: 'Town', book: 'Recipe book', shop: 'Shop', paper: 'Morning paper', hand: 'By hand', workshop: 'Workshop', live: 'Open', receipt: 'Receipt', replay: 'Replay' }
+let firstPage = true
+/** A link here changes the page without loading one, so the title and the focus have to be moved along. */
+function usePageChange() {
+  const route = useRoute(), path = pathOf(route)
+  const name = 'day' in route ? `Day ${route.day}, ${NAMES[route.screen].toLowerCase()}` : NAMES[route.screen]
+  useEffect(() => {
+    document.title = `${name} | Robot Diner`
+    if (firstPage) { firstPage = false; return }
+    const root = document.getElementById('root')!
+    if (document.activeElement && document.activeElement !== document.body && root.contains(document.activeElement)) return
+    root.tabIndex = -1
+    root.setAttribute('role', 'group')
+    root.setAttribute('aria-label', name)
+    root.focus({ preventScroll: true })
+  }, [path, name])
+}
+
 export function App() {
   const { theme, motion } = useGame((s) => s.save.settings)
   useSoundSettings()
+  usePageChange()
   useEffect(() => { void loadGame(); connect() }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme

@@ -43,7 +43,7 @@ a { color: var(--link); }
 code, pre, kbd { font-family: var(--mono); }
 code { font-size: .92em; }
 button, select, input { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; } #root:focus { outline: none; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 9px 18px; border: 0; border-radius: var(--radius-small); background: var(--raise); color: var(--text); font-weight: 750; text-decoration: none; cursor: pointer; transition: transform .12s, filter .12s; }
 .button:hover { filter: brightness(1.12); }
