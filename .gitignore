@@ -9,3 +9,4 @@ dist
 days/*/
 book/*.ts
 test-results
+.sandbox
