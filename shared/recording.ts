@@ -109,7 +109,7 @@ export function firstMistake(recording: Pick<Recording, 'events' | 'spans' | 'co
     const step = recording.spans.filter((s) => s.ticket === visit.ticket && s.kind === 'step' && s.at <= at).sort((a, b) => a.at - b.at).at(-1)
     return {
       at, ticket: visit.ticket, guest: visit.name, step: step?.name, spot: step && stepSpot(step.name, recording.code),
-      what: event.type === 'use' ? `"${event.tool}" ran again for the ${visit.name}` : `The guest with the ${visit.name} left unhappy${badRows.get(visit.ticket) ? `: ${badRows.get(visit.ticket)!.result.toLowerCase()}` : ''}`,
+      what: event.type === 'use' ? `"${event.tool}" ran again for ${visit.name}` : `${visit.name[0]!.toUpperCase()}${visit.name.slice(1)} left unhappy${badRows.get(visit.ticket) ? `: ${badRows.get(visit.ticket)!.result.toLowerCase()}` : ''}`,
     }
   }
   return null

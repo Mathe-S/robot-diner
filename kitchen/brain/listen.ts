@@ -9,6 +9,8 @@ import { DULL, words } from './words.ts'
 export type Item = { dish: string; /** Null when the guest didn't say how many. */ quantity: number | null; notes: string[] }
 export type Heard = {
   items: Item[]
+  /** An amount without a dish, as in "two of those". */
+  amount: number | null
   table: number | null
   party: number | null
   name: string | null
@@ -60,7 +62,7 @@ function dishAt(said: string[], at: number, menu: string[]): Dish | null {
 
 export function listen(text: string, menu: string[] = []): Heard {
   const said = text.toLowerCase().replace(/['’]/g, '').replace(/\b(?:u+h+|u+m+|erm?|hm+)\b[,.]*/g, ' ').match(/[a-zà-ÿ]+|\d+|[.,;:!?]/g) ?? []
-  const heard: Heard = { items: [], table: null, party: null, name: nameIn(text), allergies: allergiesIn(text), notes: notesIn(text), time: timeIn(text) }
+  const heard: Heard = { items: [], amount: null, table: null, party: null, name: nameIn(text), allergies: allergiesIn(text), notes: notesIn(text), time: timeIn(text) }
   const { items } = heard
   const same = (a: string, b: string) => words(a).join(' ') === words(b).join(' ')
   let amount: number | null | undefined
@@ -103,6 +105,7 @@ export function listen(text: string, menu: string[] = []): Heard {
       else if (known && (more || (named && !correcting && amount && said[i - 1] !== 'the'))) known.quantity = (known.quantity ?? 0) + (amount ?? 1)
       else if (known) { if (amount !== undefined && (correcting || amount !== 1)) known.quantity = amount }
       else if (correcting && last) Object.assign(last, { dish: dish.name, quantity: amount === undefined || (amount === 1 && said[i - 1] === 'the') ? last.quantity : amount })
+      else if (heard.amount && !items.length && (amount === undefined || (amount === 1 && said[i - 1] === 'the'))) items.push({ dish: dish.name, quantity: heard.amount, notes: [] })
       else items.push({ dish: dish.name, quantity: amount !== undefined ? amount : dish.plural && !/fries|chips|noodles|ribs/.test(dish.name) ? null : 1, notes: [] })
       named = !removing
       correcting = more = removing = false
@@ -120,6 +123,7 @@ export function listen(text: string, menu: string[] = []): Heard {
     const noun = said[i + 1]
     if (last && (correcting || last.quantity === null) && (!noun || /^([.,;:!?]|please|of|instead|and|for|then|thanks)$/.test(noun))) last.quantity = number
     else if (number > 1 && noun && /^[a-z]{4,}$/.test(noun) && !NOT_FOOD.has(noun) && !DULL.has(noun) && !conceptOf(noun)) items.push({ dish: singular(noun), quantity: number, notes: [] })
+    else if (!last && (!noun || /^([.,;:!?]|of|please|for|then|thanks)$/.test(noun))) heard.amount = number
     correcting = false
     amount = undefined
   }

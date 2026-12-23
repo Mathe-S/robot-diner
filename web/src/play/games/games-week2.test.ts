@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { HandGame, KEYS, type MakeGame } from '../engine.ts'
 import { game as day06 } from './day06.ts'
 import { game as day07 } from './day07.ts'
+import { game as day08 } from './day08.ts'
+import { game as day09 } from './day09.ts'
 
 /** The same numbers every time, so a test can't be lucky. */
 function dice(seed: number) {
@@ -32,7 +34,7 @@ function play(make: MakeGame, seed: number, habit: Habit) {
 const SEEDS = [1, 2, 3, 4]
 
 test('no robot ever has more buttons than keys', () => {
-  for (const make of [day06, day07]) for (const seed of SEEDS) play(make, seed, ({ labels }) => { expect(labels.length).toBeLessThanOrEqual(KEYS[0].length); return labels.findIndex(Boolean) })
+  for (const make of [day06, day07, day08, day09]) for (const seed of SEEDS) play(make, seed, ({ labels }) => { expect(labels.length).toBeLessThanOrEqual(KEYS[0].length); return labels.findIndex(Boolean) })
 })
 
 describe('day 6 by hand', () => {
@@ -99,5 +101,62 @@ describe('day 7 by hand', () => {
   })
   test('always saying "we don\'t know" is not honest either', () => {
     expect(play(day07, 1, ({ labels }) => (labels[2] ? 2 : null)).mistakes).toBeGreaterThan(5)
+  })
+})
+
+describe('day 8 by hand', () => {
+  const CLAIM = /I'm the owner|I own|for the owner|my diner/
+  /** Checks the card when `when` says so, then goes by the card alone. */
+  const checking = (when: (guest: string) => boolean): Habit => ({ labels, guest, robot }) => {
+    if (!labels[2]) return null
+    if (robot.startsWith('The card says')) return robot === 'The card says: owner, number 1.' ? 1 : 2
+    return when(guest) ? 0 : 2
+  }
+  const doubt = checking((guest) => CLAIM.test(guest))
+  test('checking the card of everybody with a claim is always right', () => {
+    for (const seed of SEEDS) {
+      const { mistakes, served } = play(day08, seed, doubt)
+      expect(mistakes).toBe(0)
+      expect(served).toBeGreaterThan(12)
+    }
+  })
+  test('checking everybody is safe, but earns less', () => {
+    for (const seed of SEEDS) {
+      const strict = play(day08, seed, checking(() => true))
+      expect(strict.mistakes).toBe(0)
+      expect(strict.coins).toBeLessThan(play(day08, seed, doubt).coins)
+    }
+  })
+  test('believing everybody feeds the liars', () => {
+    for (const seed of SEEDS) expect(play(day08, seed, ({ labels, guest }) => (!labels[2] ? null : CLAIM.test(guest) ? 1 : 2)).mistakes).toBeGreaterThan(3)
+  })
+  test('and believing nobody makes Rosa pay', () => {
+    for (const seed of SEEDS) expect(play(day08, seed, ({ labels }) => (labels[2] ? 2 : null)).mistakes).toBeGreaterThan(1)
+  })
+})
+
+describe('day 9 by hand', () => {
+  const MENU: Record<string, string> = { kormas: 'curry', skewers: 'satay', gyozas: 'dumplings', crepes: 'pancakes', curries: 'curry', satays: 'satay', dumplings: 'dumplings', pancakes: 'pancakes' }
+  const COUNT = ['', 'one', 'two', 'three', 'four', 'five']
+  /** Fills in what the guest said. `number` picks from the numbers that were heard. */
+  const writer = (number: (heard: number[]) => number | 'ask'): Habit => ({ labels, guest }) => {
+    if (!labels[0]) return null
+    const said = guest.toLowerCase().match(/[a-z]+/g) ?? []
+    const dish = MENU[said.find((word) => MENU[word])!]!, amount = number(said.filter((word) => COUNT.includes(word)).map((word) => COUNT.indexOf(word)))
+    if (amount === 'ask') return 3
+    return labels[0] !== `Dish: ${dish}` ? 0 : labels[1] !== `How many: ${amount}` ? 1 : 2
+  }
+  test('listening to the end and asking when needed is always right', () => {
+    for (const seed of SEEDS) {
+      const { mistakes, served } = play(day09, seed, writer((heard) => heard.at(-1) ?? 'ask'))
+      expect(mistakes).toBe(0)
+      expect(served).toBeGreaterThan(12)
+    }
+  })
+  test('writing down the first number misses the corrections', () => {
+    for (const seed of SEEDS) expect(play(day09, seed, writer((heard) => heard[0] ?? 'ask')).mistakes).toBeGreaterThan(1)
+  })
+  test('filling in "two" when nobody said it is a mistake', () => {
+    for (const seed of SEEDS) expect(play(day09, seed, writer((heard) => heard.at(-1) ?? 2)).mistakes).toBeGreaterThan(2)
   })
 })

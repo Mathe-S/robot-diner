@@ -145,9 +145,9 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 - [x] 9.2 Day 6, the regulars. The stand-in learns to use memory.
 - [ ] 9.3 **You:** play day 6 as a sample of the new kind of day. Adjust the plan for the rest.
 - [x] 9.4 Day 7, secret recipes. The stand-in answers only from found text. *(parallel)*
-- [ ] 9.5 Day 8, the con artist. The stand-in can be fooled. *(parallel)*
-- [ ] 9.6 Day 9, the order pad. The stand-in fills in schemas. *(parallel)*
-- [ ] 9.7 Day 10, boss: the critic.
+- [x] 9.5 Day 8, the con artist. The stand-in can be fooled. *(parallel)*
+- [x] 9.6 Day 9, the order pad. The stand-in fills in schemas. *(parallel)*
+- [x] 9.7 Day 10, boss: the critic.
 - [ ] 9.8 Run every starter and answer once on a real model, with your key and your OK for the cost. Correct the stand-in where it misleads.
 - [ ] 9.9 **You:** play the week.
 

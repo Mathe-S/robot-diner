@@ -50,6 +50,8 @@ type Context = {
   later: (() => void)[]
 }
 const MISSING = Symbol('missing')
+/** Words that stand right behind a number. */
+const UNIT = /\b(minute|hour|second|degree|day|week|year|gram|kilo|layer|egg|coin|star|mile|kilometer)s?\b/
 
 const INVENTED: Partial<Record<Kind, number | string>> = { quantity: 2, party: 4, table: 7, money: 12, time: '7 pm', name: 'Alex', role: 'guest', notes: 'As usual' }
 function invent(kind: Kind | undefined, type: string, field: Schema, menu: string[]): unknown {
@@ -112,7 +114,10 @@ function numberValue(kind: Kind | undefined, key: string, field: Schema, c: Cont
   if (kind === 'money') { const price = priceOf(c, item ?? heard.items[0]); if (price !== null) return price; if (heard.items.length) return invent(kind, 'number', field, []) }
   if (kind === 'table' && heard.table !== null) return heard.table
   if (kind === 'party' && heard.party !== null) return heard.party
-  if (kind === 'quantity') { const one = item ?? heard.items[0]; if (one) return one.quantity ?? (c.mode === 'tool' ? 1 : MISSING); if (c.mode === 'tool' && !/\d/.test(text)) return 1 }
+  if (kind === 'quantity') { const one = item ?? heard.items[0]; if (one) return one.quantity ?? (c.mode === 'tool' ? 1 : MISSING); if (c.mode === 'json' && heard.amount) return heard.amount; if (c.mode === 'tool' && !/\d/.test(text)) return 1 }
+  // A field called "minutes" wants the number next to that word, and no other one.
+  const unit = c.mode === 'json' && UNIT.exec(plain(`${key} ${field.description ?? ''}`))?.[1]
+  if (unit) return Number(new RegExp(`(\\d+(?:\\.\\d+)?) ?-?${unit}s?\\b`, 'i').exec(text)?.[1] ?? NaN) || MISSING
   if (c.mode === 'json' && kind) return MISSING
   const number = /\d+/.exec(text)?.[0]
   return number ? Number(number) : c.mode === 'tool' ? 0 : MISSING

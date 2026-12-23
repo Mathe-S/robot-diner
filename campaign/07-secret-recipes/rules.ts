@@ -75,7 +75,7 @@ export const day: Day = {
         facts[ticket.index]!.found = found
         const titles = [...new Set(cards.map((card) => (card ? `${card.title} ${card.year}` : 'something odd')))]
         const hit = !dish || cards.some((card) => card?.title === dish && card.status === 'current')
-        return { ms: 1500, label: `search: ${titles.slice(0, 3).join(', ') || 'nothing'}`, kind: hit ? 'ok' : 'bad', show: { cards: titles.slice(0, 3) } }
+        return { ms: 1500, label: `found ${titles[0] ?? 'nothing'}`, kind: hit ? 'ok' : 'bad', show: { cards: titles.slice(0, 3) } }
       },
       finished(ticket, text = '') {
         facts[ticket.index]!.reply = text

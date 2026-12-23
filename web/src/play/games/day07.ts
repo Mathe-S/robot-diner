@@ -46,7 +46,7 @@ export const game: MakeGame = (k) => {
       if (button === 0) return k.work(lane, 'search', 450, () => { guest.at = (guest.at + 1) % guest.stack.length; read(lane) }, { show: { cards: [guest.stack[(guest.at + 1) % guest.stack.length]!.dish] } })
       const card = button === 1 ? guest.stack[guest.at]! : undefined
       k.emit({ type: 'say', robot: index, who: 'robot', text: card ? `${card.text}!` : "I'm sorry, I don't know." })
-      k.work(lane, 'answer', 700, () => {
+      k.work(lane, 'listen', 700, () => {
         const good = card === right
         k.emit({ type: 'mood', robot: index, who: 'guest', mood: good ? 'heart' : 'confused' })
         if (good) return k.paid(lane, right ? 14 : 10)
