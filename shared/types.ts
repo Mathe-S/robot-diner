@@ -127,6 +127,8 @@ export type Recording = {
   spans: Span[]
   snapshots: Snapshot[]
   report: Report
+  /** What this day added to the save file. */
+  earned?: { stars: number; coins: number }
 }
 export type RunSummary = Pick<Recording, 'id' | 'day' | 'mode' | 'date' | 'ms' | 'report'>
 

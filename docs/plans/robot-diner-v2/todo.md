@@ -39,37 +39,37 @@ flowchart LR
 
 Small experiments in `spikes/`, deleted at the end of the phase.
 
-- [ ] 0.1 **You:** agree to `git init` in `robot-diner/`. There is no version control yet, so nothing can be undone. Add `.env` to `.gitignore`, check that no keys or databases are included, then commit everything as it is.
+- [x] 0.1 **You:** agree to `git init` in `robot-diner/`. There is no version control yet, so nothing can be undone. Add `.env` to `.gitignore`, check that no keys or databases are included, then commit everything as it is.
 - [ ] 0.2 Connect Monaco to `tsc --lsp --stdio` through a WebSocket: completion, hover, errors. Done when typing `.th` after a workflow offers `then` with its real type.
 - [ ] 0.3 Put the 3D mockup and Monaco on one page. Measure frames, memory and load time. Done when the numbers are written into the spec, along with a decision if they miss the target.
-- [ ] 0.4 Run day 1's answer with `perStep: true`, kill the process between steps, and continue. Done when the exact sequence of calls is written down.
-- [ ] 0.5 Record a workflow and an agent run through `run.stream()` and an observability exporter. Done when both give step and tool inputs, outputs and times for the `Recording` type.
-- [ ] 0.6 Put the results into `spec.md` and delete `spikes/`.
+- [x] 0.4 Run day 1's answer with `perStep: true`, kill the process between steps, and continue. Done when the exact sequence of calls is written down.
+- [x] 0.5 Record a workflow and an agent run through `run.stream()` and an observability exporter. Done when both give step and tool inputs, outputs and times for the `Recording` type.
+- [x] 0.6 Put the results into `spec.md` and delete `spikes/`.
 
 ## Phase 1: Foundation
 
-- [ ] 1.1 Create `web/`, `server/`, `kitchen/`, `shared/`, `campaign/`, `days/` and `book/`. Add Vite, React and TypeScript settings, and the `#diner/*` and `#book/*` import names.
-- [ ] 1.2 Scripts: `dev` (new game), `play` (old game, for now), `check`, `test`. Add Vitest.
-- [ ] 1.3 Write the shared types from the spec: `Day`, `Briefing`, `Variant`, `Recording`, `Save`, `DinerEvent`.
-- [ ] 1.4 New server with routes, the event stream, and the Host and Origin checks. Done when tests show that a foreign origin is refused on HTTP and WebSocket.
-- [ ] 1.5 Save file: atomic writes, a version number, and a one-time import of v1 stars.
-- [ ] 1.6 App shell: routes for map, paper, mini-game, workshop, day and receipt, with a shared state store. Placeholder screens only.
-- [ ] 1.7 Design basics: colours, type, spacing, buttons, panels, focus and reduced motion, taken from the mockup. Done when one page shows every part in all three themes.
+- [x] 1.1 Create `web/`, `server/`, `kitchen/`, `shared/`, `campaign/`, `days/` and `book/`. Add Vite, React and TypeScript settings, and the `#diner/*` and `#book/*` import names.
+- [x] 1.2 Scripts: `dev` (new game), `play` (old game, for now), `check`, `test`. Add Vitest.
+- [x] 1.3 Write the shared types from the spec: `Day`, `Briefing`, `Variant`, `Recording`, `Save`, `DinerEvent`.
+- [x] 1.4 New server with routes, the event stream, and the Host and Origin checks. Done when tests show that a foreign origin is refused on HTTP and WebSocket.
+- [x] 1.5 Save file: atomic writes, a version number, and a one-time import of v1 stars.
+- [x] 1.6 App shell: routes for map, paper, mini-game, workshop, day and receipt, with a shared state store. Placeholder screens only.
+- [x] 1.7 Design basics: colours, type, spacing, buttons, panels, focus and reduced motion, taken from the mockup. Done when one page shows every part in all three themes.
 
 ## Phase 2: Engine (parallel with 3 and 4)
 
-- [ ] 2.1 Move `shift.ts`, `kitchen.ts`, `use.ts` and `messages.ts` into the new folders, split by job. Behaviour stays the same.
-- [ ] 2.2 Load a `Day` from `campaign/`, with several robot files and the exports the day asks for.
-- [ ] 2.3 Error locations for any of the player's files, not only `recipe.ts`.
-- [ ] 2.4 Variants: random choice, never the same twice in a row.
-- [ ] 2.5 Speed setting for the world, so tests run fast. The lease time stays real.
-- [ ] 2.6 Recorder: events, spans and snapshots, keeping the last 50 runs and each day's best.
-- [ ] 2.7 Move day 1's rules to `campaign/01-lights-out/` with three variants of the power cuts.
-- [ ] 2.8 Day test tool: `testDay(day)` runs starter, answer and cheats on every variant. Done when day 1 passes, and an answer that hard-codes one order fails.
-- [ ] 2.9 Test kitchen engine: one guest, chosen trouble, separate database, normal and 4x speed.
-- [ ] 2.10 Step-by-step runs, using what 0.4 found. Agents pause at each tool call.
-- [ ] 2.11 Run the player's `checks.ts` and return clear results.
-- [ ] 2.12 Save failed guests from real days, and replay them on the bench.
+- [x] 2.1 Move `shift.ts`, `kitchen.ts`, `use.ts` and `messages.ts` into the new folders, split by job. Behaviour stays the same.
+- [x] 2.2 Load a `Day` from `campaign/`, with several robot files and the exports the day asks for.
+- [x] 2.3 Error locations for any of the player's files, not only `recipe.ts`.
+- [x] 2.4 Variants: random choice, never the same twice in a row.
+- [x] 2.5 Speed setting for the world, so tests run fast. The lease time stays real.
+- [x] 2.6 Recorder: events, spans and snapshots, keeping the last 50 runs and each day's best.
+- [x] 2.7 Move day 1's rules to `campaign/01-lights-out/` with three variants of the power cuts.
+- [x] 2.8 Day test tool: `testDay(day)` runs starter, answer and cheats on every variant. Done when day 1 passes, and an answer that hard-codes one order fails.
+- [x] 2.9 Test kitchen engine: one guest, chosen trouble, separate database, normal and 4x speed.
+- [x] 2.10 Step-by-step runs, using what 0.4 found. Agents pause at each tool call.
+- [x] 2.11 Run the player's `checks.ts` and return clear results.
+- [x] 2.12 Save failed guests from real days, and replay them on the bench.
 
 ## Phase 3: Editor (parallel with 2 and 4)
 
@@ -100,14 +100,14 @@ Small experiments in `spikes/`, deleted at the end of the phase.
 
 The first real milestone. Everything later copies this.
 
-- [ ] 5.1 Town map with four places. Only the kitchen is open.
-- [ ] 5.2 Morning paper, filled from `Briefing`.
+- [x] 5.1 Town map with four places. Only the kitchen is open.
+- [x] 5.2 Morning paper, filled from `Briefing`.
 - [ ] 5.3 Mini-game base (lanes, keys, timer, skip), and day 1's game moved from `hand.js` to the 3D stage.
 - [ ] 5.4 Workshop: editor, goals, hints, docs, answer.
 - [ ] 5.5 Test kitchen screen: guest, trouble, run, step by step, steps table, checks, saved failures.
 - [ ] 5.6 The real day on the stage, with 1x and 2x speed.
-- [ ] 5.7 Receipt: stars, guests, and a link to the line where it first went wrong.
-- [ ] 5.8 Trace replay: timeline per robot, step details, saved state, jump to the mistake.
+- [x] 5.7 Receipt: stars, guests, and a link to the line where it first went wrong.
+- [x] 5.8 Trace replay: timeline per robot, step details, saved state, jump to the mistake.
 - [ ] 5.9 Copy `nights/01/recipe.ts` to `days/01-lights-out/bolt.ts`, with the import paths changed in the copy. Done when the copy earns the same stars as before.
 - [ ] 5.10 Browser tests from map to receipt. Check keyboard use, contrast, reduced motion and the performance target.
 - [ ] 5.11 **You:** play day 1. Write down what is confusing, slow or boring. Fix that before going on.

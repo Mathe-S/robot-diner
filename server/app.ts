@@ -44,7 +44,11 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
   function dayDone(day: Day, { recording, tickets }: { recording: Recording; tickets: Ticket[] }) {
     const { report } = recording
     // Before the run is stored, so the best run is never cleaned away.
-    if (report.goals) store.update(addResult(store.save, day.info.id, report, recording.id).save)
+    if (report.goals) {
+      const { save, newStars, coins } = addResult(store.save, day.info.id, report, recording.id)
+      store.update(save)
+      recording.earned = { stars: newStars, coins }
+    }
     store.addRun(recording)
     const lost = report.rows?.filter((row) => !row.good) ?? []
     store.addFailures(lost.flatMap((row) => {
@@ -81,14 +85,15 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
     if (route === 'GET state') return json(res, 200, { save: store.save, root: ROOT, daysDir: DAYS_DIR, busy: current?.mode ?? null })
     if (route === 'GET events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
-      res.write(': hello\n\n')
+      res.write(`event: hello\ndata: ${JSON.stringify({ run: current?.run.id ?? null })}\n\n`)
+      for (const live of current?.run.history() ?? []) res.write(`data: ${JSON.stringify(live)}\n\n`)
       listeners.add(res)
       req.on('close', () => listeners.delete(res))
       return
     }
     if (route === 'POST stop') { current?.run.stop(); return json(res, 200, { ok: true }) }
     if (route === 'POST next') { current?.run.next(); return json(res, 200, { ok: true }) }
-    if (route === 'POST speed') { current?.run.setSpeed(speedOf((await bodyOf(req)).speed)); return json(res, 200, { ok: true }) }
+    if (route === 'POST speed') { const { speed } = await bodyOf(req); current?.run.setSpeed(speedOf(speed)); return json(res, 200, { ok: true }) }
     if (route === 'POST settings') {
       const body = await bodyOf(req)
       const next = { ...store.save.settings } as Record<string, unknown>

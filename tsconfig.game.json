@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": true, "noUncheckedIndexedAccess": true },
+  "compilerOptions": { "noEmit": true, "noUncheckedIndexedAccess": true, "lib": ["ES2023"] },
   "include": ["server/**/*", "kitchen/**/*", "shared/**/*", "campaign/**/*", "tests/**/*"],
   "exclude": ["campaign/*/cheats"]
 }

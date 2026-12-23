@@ -34,6 +34,8 @@ export type RunOptions = {
 export type Run = {
   id: string
   done: Promise<{ recording: Recording; tickets: Ticket[] }>
+  /** Everything so far, for a browser that joins late. */
+  history: () => Live[]
   next: () => void
   setSpeed: (speed: number) => void
   stop: (reason?: string) => void
@@ -67,6 +69,7 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   let power: Power = 'on'
   let over = false
   let showId = 0
+  let lastWaiting: { tool: string; args: Record<string, unknown> } | null = null
   let finished!: (value: { recording: Recording; tickets: Ticket[] }) => void
   const done = new Promise<{ recording: Recording; tickets: Ticket[] }>((resolve) => { finished = resolve })
 
@@ -195,7 +198,9 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   }
 
   function waitingFor(next: { tool: string; args: Record<string, unknown> } | null) {
-    if (stepping) onLive?.({ ...stamp(), waiting: next })
+    if (!stepping) return
+    lastWaiting = next && { tool: next.tool, args: next.args }
+    onLive?.({ ...stamp(), waiting: lastWaiting })
   }
   function useTool(message: Extract<FromKitchen, { type: 'use' }>) {
     if (!stepping) return startWork(message)
@@ -300,6 +305,11 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   startKitchen()
   return {
     id, done,
+    history: () => [
+      ...recording.events.map(({ at, event }): Live => ({ ...stamp(), at, event })),
+      ...recording.spans.map((span): Live => ({ ...stamp(), span })),
+      { ...stamp(), waiting: lastWaiting },
+    ],
     next() {
       const go = held.shift()
       clock.hold(false)

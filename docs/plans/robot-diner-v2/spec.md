@@ -147,7 +147,7 @@ Tested on 23 December 2026 with TypeScript 7.1.2 and `nights/01/recipe.ts`: hove
 | Guest | Pick one of the day's guest types, or edit one |
 | Trouble | Switch on power cut, stuck door, slow tool, dropped line and so on. Only the kinds named in the briefing |
 | Run | One guest at normal or 4x speed |
-| Step by step | Workflows run with `perStep: true`: one step, then wait. Agents pause at each tool call |
+| Step by step | Waits before every tool call, for workflows and agents alike, while diner time stands still |
 | Steps | Each step's input, output, time, tries and saved state |
 | What the model saw | For agents: the exact messages and tool list. The stand-in and a real model get the same view |
 | Checks | Small tests you write in `checks.ts` |
@@ -348,8 +348,14 @@ The game runs code on the player's computer, so:
 | Risk | Answer |
 | --- | --- |
 | 3D and Monaco together feel slow | Test both on one page in phase 0. Stop drawing the stage while it is hidden |
-| `perStep` or `timeTravel()` behaves differently after a killed process | Try both in phase 0, before the test kitchen depends on them |
+| `timeTravel()` behaves differently after a killed process | Tried in phase 0: it works, but you must name the step |
 | The stand-in teaches something real models don't do | Run each agent day's starter and answer on a real model once before finishing the day |
 | Cron can't be finer than the game's pace | Day 18 checks the cron and time zone by calculating the next times, and fires for real with `runAt` |
 | 15 new days become repetitive | Play day 6 and day 11 as early samples before building the rest of their weeks |
 | Mastra changes its API | Pinned version, and the day tests |
+
+## 13. What the experiments showed
+
+- **Step by step.** `start({ perStep: true })` pauses a run, also when the process is killed, and `timeTravel({ step, perStep: true })` continues it. But you must name the next step yourself, which is hard with branches and loops. The test kitchen therefore holds back the reply of each tool call. That works the same for workflows and agents.
+- **Recording.** A custom observability exporter reports steps, tool calls and model calls (`model_inference`, with the exact messages the model saw), each with input, output and time. One recorder feeds both the test kitchen and the replay.
+- **A race in power cuts.** At high speed the kitchen can be killed before Mastra has saved a step that finished moments earlier. No code can prevent that, so work that finished less than 250 real milliseconds before the dark isn't counted as the player's repeat, unless the robot had already moved on.
