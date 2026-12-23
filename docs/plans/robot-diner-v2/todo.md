@@ -166,11 +166,11 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 ## Phase 11: Week 4, the town
 
 - [x] 11.1 Town square place: festival, food truck, bakery, club door.
-- [ ] 11.2 Day 16, the robot crew. The stand-in can delegate. *(parallel)*
+- [x] 11.2 Day 16, the robot crew. The stand-in can delegate. *(parallel)*
 - [x] 11.3 Day 17, the food truck, with a second process as the truck. *(parallel)*
-- [ ] 11.4 Day 18, the early delivery. Checks the cron and time zone by calculation, and fires for real with `runAt`. *(parallel)*
-- [ ] 11.5 Day 19, the members' club. *(parallel)*
-- [ ] 11.6 Day 20, boss: grand opening, with an ending worth the wait.
+- [x] 11.4 Day 18, the early delivery. Checks the cron and time zone by calculation, and fires for real with `runAt`. *(parallel)*
+- [x] 11.5 Day 19, the members' club. *(parallel)*
+- [x] 11.6 Day 20, boss: grand opening, with an ending worth the wait.
 - [ ] 11.7 Real model check, as in 9.8.
 - [ ] 11.8 **You:** play the week.
 

@@ -1,10 +1,10 @@
 /** The test kitchen: one guest, trouble of the player's choice, and the player's own checks. */
 import { fork } from 'node:child_process'
-import { availableParallelism, loadavg } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { CheckFacts, CheckResult, Guest, Scenario } from '../../shared/types.ts'
 import type { FromChecks, ToChecks } from '../../kitchen/checks-main.ts'
+import { busy } from './busy.ts'
 import type { Day, Ticket } from './day.ts'
 import { kitchenEnv, startRun } from './run.ts'
 
@@ -12,8 +12,6 @@ const CHECKS = fileURLToPath(new URL('../../kitchen/checks-main.ts', import.meta
 const AT_ONCE = 3
 const CHECK_SPEED = 6
 const CALM_SPEED = 2
-/** Programs are waiting for a turn. Real work then takes longer, and at a high speed that costs a guest a lot of patience. */
-const busy = () => loadavg()[0]! > availableParallelism()
 
 export function benchScenario(guest: Guest, trouble: string[]): Scenario {
   return { guests: [guest], trouble: trouble.map((id) => ({ id, guest: 0 })) }

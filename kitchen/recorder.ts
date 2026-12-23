@@ -1,8 +1,9 @@
 /** Turns Mastra's traces into the spans that the test kitchen and the replay show. */
 import type { OfferedTool, Span } from '../shared/types.ts'
 import type { FromKitchen } from './messages.ts'
+import { currentGuest } from './use.ts'
 
-const KINDS: Record<string, Span['kind']> = { workflow_step: 'step', tool_call: 'tool', model_inference: 'model', processor_run: 'processor' }
+const KINDS: Record<string, Span['kind']> = { workflow_step: 'step', tool_call: 'tool', mcp_tool_call: 'tool', model_inference: 'model', processor_run: 'processor' }
 const LIMIT = 6000
 const LEARN_MS = 3000
 
@@ -44,7 +45,10 @@ export function createRecorder(send: (message: FromKitchen) => void) {
     async exportTracingEvent(event: any) {
       const span = event.exportedSpan
       if (!span) return
-      if (span.metadata?.ticket) tickets.set(span.traceId, span.metadata.ticket)
+      // An agent that is called inside a step starts a trace of its own, and nobody told that trace whose dinner it is.
+      const alone = span.type === 'agent_run' && event.type === 'span_started' && !span.parentSpanId ? currentGuest.getStore() : undefined
+      const guest = span.metadata?.ticket ?? alone
+      if (guest) tickets.set(span.traceId, guest)
       const kind = KINDS[span.type]
       const ticket = tickets.get(span.traceId)
       // Mastra runs housekeeping processors for every model call. They would only be noise.
@@ -54,7 +58,7 @@ export function createRecorder(send: (message: FromKitchen) => void) {
         ended: event.type === 'span_ended',
         span: {
           id: span.id, parent: span.parentSpanId, ticket, kind,
-          name: kind === 'model' ? `thinking ${(span.attributes?.stepIndex ?? 0) + 1}` : (/'(.+)'/.exec(span.name)?.[1] ?? span.name),
+          name: kind === 'model' ? `thinking ${(span.attributes?.stepIndex ?? 0) + 1}` : (/'(.+?)'/.exec(span.name)?.[1] ?? span.name),
           input: trim(span.input), output: trim(span.output), error: span.errorInfo?.message,
           ...(kind === 'model' && { offered: ((span.attributes?.availableTools ?? []) as string[]).map((name) => known.get(name) ?? { name }) }),
           ...(kind === 'model' && span.attributes?.usage && { tokens: { in: span.attributes.usage.inputTokens ?? 0, out: span.attributes.usage.outputTokens ?? 0 } }),

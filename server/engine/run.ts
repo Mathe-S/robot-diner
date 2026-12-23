@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { LibSQLStore } from '@mastra/libsql'
 import type { DinerEvent, Live, Power, Recording, Report, RunMode, Scenario, Span, Spot, StepStatus, Work } from '../../shared/types.ts'
 import type { FromKitchen, Job, KitchenOptions, ToKitchen } from '../../kitchen/messages.ts'
+import { busy } from './busy.ts'
 import { Clock } from './clock.ts'
 import type { Day, DayRules, Diner, Ticket } from './day.ts'
 
@@ -14,7 +15,9 @@ const SEATS = 3
 const CAMPAIGN = fileURLToPath(new URL('../../campaign', import.meta.url))
 const FLICKER_MS = 900
 const DARK_MS = 1500
+/** Closing time, for code that got stuck. Robots that are still busy get more time, because a slow computer is nobody's mistake. */
 const LAST_CALL_MS = 100_000
+const QUIET_MS = 5000
 /** Real time Mastra gets to save a finished step before a power cut counts as the player's problem. */
 const SAVING_MS = 250
 const KITCHEN = fileURLToPath(new URL('../../kitchen/main.ts', import.meta.url))
@@ -81,6 +84,8 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   let power: Power = 'on'
   let over = false
   let showId = 0
+  const opened = performance.now()
+  let lastSign = opened
   let lastWaiting: { tool: string; args: Record<string, unknown> } | null = null
   let finished!: (value: { recording: Recording; tickets: Ticket[] }) => void
   const done = new Promise<{ recording: Recording; tickets: Ticket[] }>((resolve) => { finished = resolve })
@@ -266,12 +271,14 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
     const child = fork(KITCHEN, [JSON.stringify(options)], { execArgv: ['--import', 'tsx'], env: { ...kitchenEnv(), ...brain?.env }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
     kitchen = child
     // Real time: a loop in the player's code doesn't care how fast the diner runs.
-    const slow = setTimeout(() => finish({ broken: 'The kitchen did not open within 20 seconds. Does your code loop forever?' }), 20_000)
+    const seconds = busy() ? 60 : 20
+    const slow = setTimeout(() => finish({ broken: `The kitchen did not open within ${seconds} seconds. Does your code loop forever?` }), seconds * 1000)
     void done.then(() => clearTimeout(slow))
     child.on('exit', () => finish({ broken: 'The kitchen stopped by itself. The terminal has the details.' }))
     child.on('error', (error) => finish({ broken: error.message }))
     child.on('message', (raw: FromKitchen) => {
       if (over) return
+      lastSign = performance.now()
       const message = secrets.length ? hide(raw, secrets) : raw
       if (message.type === 'broken') return finish({ broken: message.message, at: message.at })
       if (message.type === 'use') return useTool(message)
@@ -313,7 +320,11 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   }
 
   emit({ type: 'open', guests: tickets.length })
-  later(LAST_CALL_MS, () => finish())
+  later(LAST_CALL_MS, function lastCall() {
+    const real = performance.now()
+    if (real - lastSign > QUIET_MS || real - opened >= LAST_CALL_MS || clock.now() >= 2 * LAST_CALL_MS) finish()
+    else later(1000, lastCall)
+  })
   startKitchen()
   return {
     id, done,

@@ -61,7 +61,7 @@ export const info: DayInfo = {
       },
       {
         title: 'Nobody answers',
-        text: "An MCPClient waits sixty seconds by default. Guests last about forty. A hot dish takes two seconds, so you can give up much sooner. The robot then sees an error, and looks for a tool whose description says it is for that moment. Don't order again: the first dish may well be on the counter over there.",
+        text: "An MCPClient waits sixty seconds by default. Guests last about forty. A hot dish takes two seconds, so you can give up much sooner. The robot then sees an error, and looks for a tool whose description says it is for that moment. Don't order again: the first dish may well be on the counter over there. (Going step by step doesn't stop this clock, so watch it at normal speed.)",
         code: "timeout: 6000,\n\ndescription: 'Hand out a cold sandwich. Use it only when the kitchen fails or does not answer.',",
       },
     ],

@@ -11,11 +11,11 @@ export async function play(day: Day, name: string, variant: Variant, speed = day
   return { recording, tickets, report: recording.report }
 }
 
-/** The fastest speed a player can choose. */
-const PLAYER_SPEED = 2
+/** The speed every day opens with. */
+const PLAYER_SPEED = 1
 /**
  * Plays the answer. Tests run faster than any player can, so on a busy computer real work eats the guests' patience.
- * A miss is played once more at a speed that players do have, because there the answer must always win.
+ * A miss is played once more at normal speed, where the answer must always win.
  */
 export async function playAnswer(day: Day, variant: Variant) {
   const fast = await play(day, 'answer', variant)

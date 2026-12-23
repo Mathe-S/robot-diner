@@ -45,7 +45,10 @@ export type SetupContext = {
   /** A Mastra with storage, and with the recorder that feeds the test kitchen and the replay. */
   createMastra: (config: Record<string, unknown>, more?: { exporters?: unknown[]; processors?: unknown[] }) => Mastra<any, any, any, any, any, any, any, any, any, any>
   /** Feeds the test kitchen and the replay. createMastra() adds it already. Days that name or hide steps use it with relay(). */
-  recorder: Exporter
+  recorder: Exporter & {
+    /** Tells the test kitchen what a model knows about the tools of each agent, by calling listTools() on it. */
+    learn: (agents: Record<string, unknown>) => Promise<void>
+  }
   /** Pass this to every generate(), stream(), start() and so on, or the replay stays empty. */
   tracing: (job: Pick<Job, 'ticket'>) => { metadata: { ticket: string } }
 }

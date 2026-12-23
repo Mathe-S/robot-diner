@@ -15,6 +15,10 @@ import { day as day12 } from './12-tasting-panel/rules.ts'
 import { day as day13 } from './13-two-chefs/rules.ts'
 import { day as day14 } from './14-rewind-the-day/rules.ts'
 import { day as day15 } from './15-inspection/rules.ts'
+import { day as day16 } from './16-the-robot-crew/rules.ts'
 import { day as day17 } from './17-the-food-truck/rules.ts'
+import { day as day18 } from './18-the-early-delivery/rules.ts'
+import { day as day19 } from './19-the-members-club/rules.ts'
+import { day as day20 } from './20-the-grand-opening/rules.ts'
 
-export const DAYS: Day[] = [day01, day02, day03, day04, day05, day06, day07, day08, day09, day10, day11, day12, day13, day14, day15, day17]
+export const DAYS: Day[] = [day01, day02, day03, day04, day05, day06, day07, day08, day09, day10, day11, day12, day13, day14, day15, day16, day17, day18, day19, day20]
