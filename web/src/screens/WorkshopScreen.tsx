@@ -36,7 +36,7 @@ export function WorkshopScreen({ day }: { day: DayInfo }) {
     setMessage(null)
     editor.current?.showProblems([])
     // Before the editor has loaded there is nothing to save.
-    if (editor.current && !(await editor.current.save())) { setMessage('Decide what to do with the changed file first.'); return false }
+    if (editor.current && !(await editor.current.save())) { setMessage('Your code is not saved yet. The editor says why.'); return false }
     try { await run(); return true } catch (error) {
       if (error instanceof ApiError && error.problems?.length) {
         const [first] = error.problems

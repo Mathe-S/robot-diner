@@ -1,0 +1,95 @@
+.code-editor { --page: #19172f; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; height: 100%; border-radius: var(--radius); background: var(--page); color: var(--text); font-size: 14.5px; line-height: 1.4; }
+[data-theme='daylight'] .code-editor { --page: #fffaf0; box-shadow: 0 0 0 1px var(--line); }
+[data-theme='contrast'] .code-editor { --page: #000; box-shadow: 0 0 0 1px var(--line); }
+
+.code-top { display: flex; align-items: center; min-height: 46px; padding-right: 12px; border-radius: var(--radius) var(--radius) 0 0; background: var(--panel); }
+[data-theme='daylight'] .code-top { background: var(--raise); }
+.code-tabs { display: flex; flex: 1; align-self: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; background: var(--panel); border-radius: var(--radius) 0 0 0; }
+[data-theme='daylight'] .code-tabs { background: var(--raise); }
+.is-loading > .code-tabs { flex: 0 0 46px; border-radius: var(--radius) var(--radius) 0 0; }
+.code-tab { --robot: var(--soft); position: relative; display: inline-flex; flex: none; align-items: center; gap: 8px; padding: 0 16px; border: 0; background: none; color: var(--soft); font: 600 14.5px/1 var(--font); cursor: pointer; }
+.code-tab[data-robot='bolt'] { --robot: var(--bolt); }
+.code-tab[data-robot='pip'] { --robot: var(--pip); }
+.code-tab[data-robot='mona'] { --robot: var(--mona); }
+.code-tab:first-child { border-top-left-radius: var(--radius); }
+.code-tab:hover { color: var(--text); }
+.code-tab.is-active { background: var(--page); color: var(--text); }
+.code-tab.is-active::before { position: absolute; inset: 0 0 auto; height: 3px; background: var(--robot); content: ''; }
+.code-tab.is-active:first-child::before { left: 9px; border-radius: 0 0 3px 3px; }
+.code-tab:focus-visible, .code-tab button:focus-visible { outline-offset: -3px; }
+.code-icon { color: var(--robot); }
+[data-theme='daylight'] .code-tab[data-robot] .code-icon { color: color-mix(in srgb, var(--robot) 72%, #33253a); }
+.code-icon-face { fill: #26213f; }
+.code-count { min-width: 19px; padding: 3px 5px; border-radius: 10px; background: var(--bad); color: var(--page); font-size: 12px; font-weight: 800; text-align: center; }
+.code-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); }
+.code-dot[data-status='conflict'], .code-dot[data-status='failed'] { background: var(--warn); }
+.code-tab.is-visited { gap: 0; padding: 0 6px 0 0; font-style: italic; }
+.code-tab.is-visited button { height: 100%; padding: 0 8px 0 16px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.code-tab.is-visited .code-close { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 6px; }
+.code-tab.is-visited .code-close:hover { background: var(--raise); }
+
+.code-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 9px 12px 9px 18px; background: var(--raise); }
+.code-bar .button:not(.main) { background: var(--panel); }
+.code-bar p { flex: 1 1 260px; overflow-wrap: anywhere; }
+.code-bar.is-warning { box-shadow: inset 0 3px 0 var(--warn); }
+.code-page { position: relative; flex: 1; min-height: 0; background: var(--page); }
+.code-host { position: absolute; inset: 0; }
+/* Out of sight but not gone: Monaco cannot measure an element without a size. */
+.code-host.is-away { inset: 0 auto 0 -300vw; width: 100%; visibility: hidden; }
+
+.code-foot { display: flex; align-items: center; gap: 18px; min-height: 38px; padding: 0 14px 0 6px; border-radius: 0 0 var(--radius) var(--radius); background: var(--panel); color: var(--soft); font-size: 13.5px; }
+[data-theme='daylight'] .code-foot { background: var(--raise); }
+.code-first { display: flex; flex: 1; gap: 10px; min-width: 0; padding: 5px 10px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; text-align: left; }
+button.code-first { cursor: pointer; }
+button.code-first:hover { background: var(--raise); }
+[data-theme='daylight'] button.code-first:hover { background: var(--panel); }
+.code-first b { flex: none; color: var(--bad); }
+.code-first span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-saved, .code-ts { flex: none; white-space: nowrap; }
+.code-ts:empty { display: none; }
+.code-ts { display: flex; align-items: center; gap: 10px; }
+.code-ts .is-busy::before { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--main); content: ''; animation: code-breathe 1.4s ease-in-out infinite; vertical-align: 1px; }
+.code-link { flex: none; padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: var(--link); font: 650 13.5px/1.4 var(--font); cursor: pointer; }
+.code-link:hover { background: var(--raise); }
+[data-theme='daylight'] .code-link:hover { background: var(--panel); }
+
+.code-help { position: relative; flex: none; margin-right: -8px; }
+.code-help-panel { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 60; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 34px; width: min(660px, calc(100vw - 40px)); max-height: min(620px, 76vh); padding: 20px 24px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text); box-shadow: 0 18px 50px #0007; outline: none; }
+.code-help-panel h4 { margin: 0 0 6px; color: var(--main); font: 800 14.5px/1.3 var(--font); }
+.code-help-panel dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 29px; }
+.code-help-panel dd { flex: none; }
+.code-help-panel p { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); color: var(--soft); }
+.code-help-panel p b { color: var(--text); font: 600 .95em var(--mono); }
+.code-keys { display: inline-flex; gap: 4px; }
+.code-keys kbd { min-width: 24px; padding: 3px 6px; border-radius: 6px; background: var(--raise); box-shadow: inset 0 -2px 0 var(--line); font: 600 12.5px/1.3 var(--mono); text-align: center; }
+
+.code-skeleton { display: grid; flex: 1; align-content: start; gap: 11px; padding: 20px 20px 20px 62px; overflow: hidden; font: 15px/1 var(--mono); }
+.code-skeleton i { height: 14px; max-width: 100%; border-radius: 5px; background: var(--raise); animation: code-breathe 1.6s ease-in-out infinite; }
+.code-editor.is-empty { place-content: center; }
+.code-trouble { display: grid; justify-items: center; gap: 12px; max-width: 46ch; margin: auto; padding: 30px; text-align: center; }
+@keyframes code-breathe { 50% { opacity: .45; } }
+
+.code-page.is-plain { display: flex; }
+.code-page.is-plain textarea, .code-page.is-plain pre { flex: 1; min-width: 0; margin: 0; padding: 14px 18px; overflow: auto; border: 0; background: none; color: var(--text); font: 450 15px/25px var(--mono); font-variant-ligatures: none; resize: none; tab-size: 2; }
+.code-page.is-plain pre { border-right: 1px solid var(--line); color: var(--soft); }
+.code-page.is-plain textarea:focus-visible { outline-offset: -3px; }
+
+/* Monaco's own parts, dressed for the diner. */
+.code-editor .monaco-editor { --vscode-editorStickyScroll-shadow: transparent; }
+/* The game has a .button too. Monaco's must keep its own size. */
+.code-editor .monaco-editor .button.codicon { min-height: 0; gap: 0; }
+.code-editor .monaco-editor .button.codicon:not(:hover) { background-color: transparent; }
+.code-editor .monaco-editor .button.codicon:hover { filter: none; }
+.code-editor .find-widget { border-radius: 0 0 8px 8px; box-shadow: 0 6px 20px #0005; }
+.diner-problem-line { background: color-mix(in srgb, var(--bad) 13%, transparent); }
+.diner-problem-edge { width: 4px !important; margin-left: 5px; border-radius: 2px; background: var(--bad); }
+.code-editor .monaco-hover, .code-editor .suggest-widget, .code-editor .suggest-details-container, .code-editor .parameter-hints-widget, .code-editor .rename-box { border-radius: 10px !important; box-shadow: 0 10px 34px #0006 !important; }
+.code-editor .monaco-hover, .code-editor .suggest-widget, .code-editor .parameter-hints-widget { font-size: 14px; }
+.code-editor .monaco-hover-content, .code-editor .monaco-hover .hover-contents { font-family: var(--font); line-height: 1.5; }
+/* The explanation beside the suggestions is read, not scanned, so it gets full contrast. */
+.code-editor .suggest-details { border-radius: 10px; font-size: 14px !important; line-height: 1.5 !important; }
+.code-editor .suggest-details .header > .type { color: var(--soft) !important; opacity: 1 !important; font-size: 13.5px; }
+.code-editor .suggest-details .docs { font-family: var(--font); }
+.code-editor .marker.hover-contents { white-space: pre-wrap; }
+
+@media (max-width: 760px) { .code-help-panel { grid-template-columns: 1fr; } }

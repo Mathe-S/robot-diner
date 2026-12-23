@@ -23,7 +23,9 @@ const cookFood = createWorkflow({
   inputSchema: table,
   outputSchema: z.array(z.string()),
 })
-  .map(async ({ inputData }) => inputData.dishes.map((dish) => ({ orderId: inputData.orderId, dish })))
+  .map(async ({ inputData }) =>
+    inputData.dishes.map((dish) => ({ orderId: inputData.orderId, dish })),
+  )
   .foreach(fryStep, { concurrency: 3 })
   .commit()
 

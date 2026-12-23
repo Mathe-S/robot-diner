@@ -225,7 +225,7 @@ export async function startApp({ port, dev = false }: { port: number; dev?: bool
   })
   if (dev) {
     const { createServer: createVite } = await import('vite')
-    vite = await createVite({ root: join(ROOT, 'web'), server: { middlewareMode: true, hmr: { server } }, appType: 'spa' })
+    vite = await createVite({ root: join(ROOT, 'web'), server: { middlewareMode: true, ws: { server } }, appType: 'spa' })
   }
   const detachLsp = attachLsp(server, port)
   await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve) })

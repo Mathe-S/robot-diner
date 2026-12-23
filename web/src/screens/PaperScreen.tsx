@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { starsOf } from '../../../shared/progress.ts'
 import type { DayInfo } from '../../../shared/types.ts'
 import { useGame } from '../state.ts'
@@ -10,6 +11,8 @@ import { TopBar } from '../ui/TopBar.tsx'
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
 
 export function PaperScreen({ day }: { day: DayInfo }) {
+  // The editor is big. Fetch it while the player reads.
+  useEffect(() => { void import('../editor/CodeEditor.tsx').then((m) => m.preloadEditor()).catch(() => {}) }, [])
   const { briefing } = day
   const stars = starsOf(useGame((s) => s.save), day.id)
   const hand = !!day.hand && !!GAMES[day.id]
