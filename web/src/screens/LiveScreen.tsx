@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { stepsOf } from '../../../shared/recording.ts'
-import type { DayInfo, DinerEvent } from '../../../shared/types.ts'
+import type { DayInfo, DinerEvent, Timed } from '../../../shared/types.ts'
 import { api } from '../lib/api.ts'
 import { onLive, useLive } from '../lib/live.ts'
 import { go } from '../lib/router.ts'
@@ -12,7 +12,9 @@ import { StageView } from '../ui/Stage.tsx'
 import { TopBar } from '../ui/TopBar.tsx'
 
 /** The big moments in words, for everyone who can't watch the scene. */
-function caption(event: DinerEvent): string | null {
+function caption(event: DinerEvent, before: readonly Timed[]): string | null {
+  // The first "on" is only the opening of the day.
+  if (event.type === 'power' && event.state === 'on' && !before.some((e) => e.event.type === 'power' && e.event.state === 'off')) return null
   if (event.type === 'power') return { warn: 'The lights flicker.', off: 'The power is out. The kitchen process is dead.', on: 'The power is back. A new kitchen starts.' }[event.state]
   if (event.type === 'use' && event.kind === 'again') return `${ROBOT_NAMES[STATIONS[event.robot]!]} does the ${event.tool} step again.`
   if (event.type === 'leave' && !event.happy) return `${ROBOT_NAMES[STATIONS[event.robot]!]}'s guest leaves unhappy.`
@@ -25,7 +27,7 @@ export function LiveScreen({ day }: { day: DayInfo }) {
   const [text, setText] = useState('')
   const [idle, setIdle] = useState(false)
   useFeedSound(run?.feed ?? null, day.place, day.id)
-  useEffect(() => onLive((live) => { if ('event' in live) { const words = caption(live.event); if (words) setText(words) } }), [])
+  useEffect(() => onLive((live) => { if ('event' in live) { const words = caption(live.event, useLive.getState().run?.feed.events ?? []); if (words) setText(words) } }), [])
   useEffect(() => { if (run) return setIdle(false); const wait = setTimeout(() => setIdle(true), 1500); return () => clearTimeout(wait) }, [run])
 
   const report = run?.report, id = run?.id

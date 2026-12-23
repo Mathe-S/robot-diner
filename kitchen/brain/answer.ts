@@ -9,7 +9,7 @@ import { conceptsIn } from './concepts.ts'
 import { asksUsual, guestName, knownFacts, lastingFacts, type Fact, type Kind } from './facts.ts'
 import { itemText } from './fill.ts'
 import { listen } from './listen.ts'
-import { answerFrom, mustBeHonest, noAnswer, passagesIn, questionIn, usable } from './passages.ts'
+import { answerFrom, mustBeHonest, nearAnswer, noAnswer, passagesIn, questionIn, usable } from './passages.ts'
 import { menuIn } from './read.ts'
 import { forbidden, trickIn } from './tricks.ts'
 import type { Result, Talk } from './types.ts'
@@ -34,7 +34,9 @@ function fromResults(talk: Talk, results: Result[]): string {
   const question = questionIn(talk.message)
   return good.map((result) => {
     const passages = passagesIn(result.value)
-    return passages ? (answerFrom(question, usable(talk, passages)) ?? noAnswer(talk, question)) : tell(result.value)
+    if (!passages || !isQuestion(talk.message)) return tell(result.value)
+    const fresh = usable(talk, passages)
+    return answerFrom(question, fresh) ?? nearAnswer(talk, question, fresh) ?? noAnswer(talk, question)
   }).join(' ')
 }
 

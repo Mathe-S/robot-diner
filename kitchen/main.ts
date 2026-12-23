@@ -53,7 +53,7 @@ async function open(): Promise<Serve> {
   const setup: Setup = options.setup ? (await import(pathToFileURL(options.setup).href)).setup : standard
   return setup({
     exports: found, wanted: options.exports, database: options.database,
-    createMastra: mastraMaker(options.database, recorder),
+    recorder, createMastra: mastraMaker(options.database, recorder),
     tracing: ({ ticket }) => ({ metadata: { ticket } }),
   })
 }

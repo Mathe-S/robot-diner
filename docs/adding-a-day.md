@@ -51,3 +51,7 @@ npx tsc -p tsconfig.game.json
 ```bash
 npx vitest run tests/days/dayNN.test.ts web/src/play
 ```
+
+## A kitchen of your own
+
+`setup` gets `createMastra`, `tracing` and `recorder`. The recorder feeds the test kitchen and the replay, and `createMastra()` adds it by itself. It shows only the traces that carry `tracing(job)` as metadata. When Mastra starts the runs for you, as `runEvals()` and experiments do, wrap the recorder with `relay()` and write the ticket on the first span. A second step with the same name looks like a retry, so give steps that run once per guest a name with the guest in it. `campaign/15-inspection/kitchen.ts` does both.

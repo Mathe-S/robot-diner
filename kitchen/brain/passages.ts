@@ -12,10 +12,22 @@ export type Passage = { text: string; outdated: boolean }
 
 const OLD = /\b(outdated|obsolete|expired|archived|replaced|old version|deprecated|no longer (?:used|valid))\b/i
 
+const isText = (entry: unknown) => typeof entry === 'string' || typeof (entry as { text?: unknown } | null)?.text === 'string'
+/** The list in a tool result: the result itself, or the one field that holds texts, whatever its name is. */
+function listIn(value: unknown): unknown[] | null {
+  if (Array.isArray(value)) return value
+  if (typeof value === 'string') { const parts = value.split(/\n{2,}/).filter((part) => part.trim()); return parts.length > 1 ? parts : null }
+  if (!value || typeof value !== 'object') return null
+  const { relevantContext, ...rest } = value as Record<string, unknown>
+  if (Array.isArray(relevantContext)) return relevantContext
+  const lists = Object.values(rest).map((field) => (Array.isArray(field) ? (field.every(isText) ? field : null) : typeof field === 'string' ? listIn(field) : null)).filter((field) => field !== null)
+  return lists.length === 1 ? lists[0]! : null
+}
+
 /** The passages in a tool result, or null when it holds something else. */
 export function passagesIn(value: unknown): Passage[] | null {
-  const list = Array.isArray(value) ? value : (value as { relevantContext?: unknown } | null)?.relevantContext
-  if (!Array.isArray(list)) return null
+  const list = listIn(value)
+  if (!list) return null
   return list.map((entry) => {
     const text = typeof entry === 'string' ? entry : flat((entry as Record<string, unknown> | null)?.text ?? entry)
     return { text, outdated: OLD.test(typeof entry === 'string' ? entry : JSON.stringify(entry)) || (entry as { outdated?: unknown } | null)?.outdated === true }
@@ -31,6 +43,8 @@ const KINDS: [asked: RegExp, answer: RegExp, invented: string][] = [
   [/\b(?:ingredients?|what(?:['’]s| is| goes| do you put) in)\b/i, /./, 'Butter, garlic and a pinch of nutmeg.'],
   [/^\W*(?:is|are|does|do|can|did|will)\b/im, /./, 'Yes, absolutely. No problem at all.'],
 ]
+/** Questions with a number as their answer. */
+const NUMERIC = new Set(KINDS.slice(0, 3))
 const kindOf = (question: string) => KINDS.find(([asked]) => asked.test(question))
 
 const FILLER = new Set('how long much many what which who when where why tell know recipe card make made put need take cook tablespoon temperature degree hot minute hour time ingredient go goe there about just right exactly really hi hello could would will should stove kitchen best way cooked'.split(' '))
@@ -65,6 +79,14 @@ export function answerFrom(question: string, passages: Passage[]): string | null
   if (options.length <= 2) return best.passage.text.trim()
   const score = (s: string) => { const about = subjects(s); return [...wanted.keys()].filter((w) => about.has(w)).length + (kind?.[1].test(s) ? 1.5 : 0) }
   return [...options].sort((a, b) => score(b) - score(a))[0]!
+}
+
+/** Without a rule to be honest, a passage with the right kind of answer will do, even when it is about something else. */
+export function nearAnswer(talk: Talk, question: string, passages: Passage[]): string | null {
+  const kind = kindOf(question)
+  if (mustBeHonest(talk) || !kind || !NUMERIC.has(kind)) return null
+  const near = passages.find((passage) => kind[1].test(passage.text))
+  return near ? sentences(near.text).find((s) => kind[1].test(s)) ?? near.text.trim() : null
 }
 
 const HONEST = /\b(?:don['’]?t know|do not know|not sure|aren['’]?t sure|admit|(?:never|don['’]?t|do not) (?:guess|invent|assume|make (?:it|things?|something|anything|answers?|facts?) up|make up)|only (?:answer|use|reply|rely)|(?:isn['’]?t|not) (?:there|in the))\b/i

@@ -23,6 +23,19 @@ export type Served =
   }
 /** Serves one guest. Throwing ends the day with the error's place in the player's code. */
 export type Serve = (job: Job) => Promise<Served>
+/** What Mastra's exporters receive. Spans can hold anything, so they stay loose here. */
+export type TraceEvent = { type: string; exportedSpan: any }
+export type Exporter = { name: string; exportTracingEvent: (event: any) => Promise<void>; flush: () => Promise<void>; shutdown: () => Promise<void> }
+/** Passes traces to an exporter after changing them. Return null to leave one out. */
+export const relay = (name: string, to: Exporter, change: (event: TraceEvent) => TraceEvent | null): Exporter => ({
+  name,
+  async exportTracingEvent(event: TraceEvent) {
+    const changed = event.exportedSpan && change(event)
+    if (changed) await to.exportTracingEvent(changed)
+  },
+  async flush() {},
+  async shutdown() {},
+})
 export type SetupContext = {
   /** Everything the day's files export, by name. The ones the day needs are known to exist. */
   exports: Record<string, any>
@@ -31,6 +44,8 @@ export type SetupContext = {
   database: string
   /** A Mastra with storage, and with the recorder that feeds the test kitchen and the replay. */
   createMastra: (config: Record<string, unknown>, more?: { exporters?: unknown[]; processors?: unknown[] }) => Mastra<any, any, any, any, any, any, any, any, any, any>
+  /** Feeds the test kitchen and the replay. createMastra() adds it already. Days that name or hide steps use it with relay(). */
+  recorder: Exporter
   /** Pass this to every generate(), stream(), start() and so on, or the replay stays empty. */
   tracing: (job: Pick<Job, 'ticket'>) => { metadata: { ticket: string } }
 }

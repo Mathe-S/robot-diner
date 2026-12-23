@@ -1,0 +1,38 @@
+import { createStep, createWorkflow } from '@mastra/core/workflows'
+import { z } from 'zod'
+import { cook, readLabel, replacementsFor } from '#diner/15-inspection'
+
+const order = z.object({
+  guest: z.string(),
+  dish: z.string(),
+  ingredients: z.array(z.string()),
+  allergies: z.array(z.string()),
+})
+const plate = z.object({
+  items: z.array(z.string()),
+  contains: z.array(z.string()),
+  taste: z.number(),
+})
+
+const prepare = createStep({
+  id: 'prepare',
+  inputSchema: order,
+  outputSchema: order.extend({ items: z.array(z.string()) }),
+  execute: async ({ inputData }) => {
+    // Leave out what this guest can't have.
+    const items = inputData.ingredients.filter((item) => !inputData.allergies.includes(item))
+    return { ...inputData, items }
+  },
+})
+
+const cookDinner = createStep({
+  id: 'cook-dinner',
+  inputSchema: order.extend({ items: z.array(z.string()) }),
+  outputSchema: plate,
+  execute: async ({ inputData }) => cook(inputData, inputData.items),
+})
+
+export const dinner = createWorkflow({ id: 'dinner', inputSchema: order, outputSchema: plate })
+  .then(prepare)
+  .then(cookDinner)
+  .commit()

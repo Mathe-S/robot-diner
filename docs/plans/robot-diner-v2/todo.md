@@ -141,8 +141,8 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 
 ## Phase 9: Week 2, the dining room (needs 6 and 8)
 
-- [ ] 9.1 Dining room place: golden afternoon, tables, door, cellar stairs.
-- [ ] 9.2 Day 6, the regulars. The stand-in learns to use memory.
+- [x] 9.1 Dining room place: golden afternoon, tables, door, cellar stairs.
+- [x] 9.2 Day 6, the regulars. The stand-in learns to use memory.
 - [ ] 9.3 **You:** play day 6 as a sample of the new kind of day. Adjust the plan for the rest.
 - [ ] 9.4 Day 7, secret recipes. The stand-in answers only from found text. *(parallel)*
 - [ ] 9.5 Day 8, the con artist. The stand-in can be fooled. *(parallel)*
@@ -154,12 +154,12 @@ For each day: rules with three variants, paper, mini-game, bench troubles, stage
 ## Phase 10: Week 3, the back office
 
 - [ ] 10.1 Office place: grey morning, desk, filing cabinets, evidence board, tasting table.
-- [ ] 10.2 Day 11, who burnt it?, with a hidden bug and the player's own traces shown in the replay.
+- [x] 10.2 Day 11, who burnt it?, with a hidden bug and the player's own traces shown in the replay.
 - [ ] 10.3 **You:** play day 11 as a sample.
-- [ ] 10.4 Day 12, the tasting panel. The stand-in can judge. *(parallel)*
-- [ ] 10.5 Day 14, rewind the day. *(parallel)*
-- [ ] 10.6 Day 13, two chefs. Uses the scorer from day 12.
-- [ ] 10.7 Day 15, boss: the inspection, with hidden cases.
+- [x] 10.4 Day 12, the tasting panel. The stand-in can judge. *(parallel)*
+- [x] 10.5 Day 14, rewind the day. *(parallel)*
+- [x] 10.6 Day 13, two chefs. Uses the scorer from day 12.
+- [x] 10.7 Day 15, boss: the inspection, with hidden cases.
 - [ ] 10.8 Real model check, as in 9.8.
 - [ ] 10.9 **You:** play the week.
 

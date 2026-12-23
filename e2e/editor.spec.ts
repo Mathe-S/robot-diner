@@ -38,7 +38,7 @@ test('saving formats the code, and code changed elsewhere is never lost', async 
 
   // Another editor changes the file while nothing is unsaved: the tab follows when you come back.
   writeFileSync(FILE, readFileSync(FILE, 'utf8') + '// from outside\n')
-  const comeBack = () => page.evaluate(() => dispatchEvent(new Event('focus')))
+  const comeBack = () => page.evaluate("dispatchEvent(new Event('focus'))")
   await comeBack()
   await expect(page.locator('.monaco-editor .view-lines')).toContainText('from outside', { timeout: 20_000 })
 

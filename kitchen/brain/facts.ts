@@ -16,13 +16,18 @@ export type Fact = { kind: Kind; label: string; value: string }
 
 const LASTING = /\b(?:usual|favou?rite|always|from now on|every time|these days|switch(?:ing|ed)? to|regular)\b/i
 const OVER = /\b(?:used to|was|were|had|before|today|tonight|this time|just this once|for once)\b/i
+const POINTS_BACK = /\b(?:that['’]?s|that is|it['’]?s|it is|this is|make (?:it|that|this)|call (?:it|that)) (?:my |the )?(?:new )?(?:usual|favou?rite|regular)\b/i
 
 /** The usual that a guest states or changes. "The usual, please" states nothing. */
 function usualIn(text: string): string | null {
   let found: string | null = null
   let waiting = false
+  let before: string | undefined
   for (const sentence of sentences(text)) {
     if (sentence.includes('?')) continue
+    // "One curry, please. That's my usual." points back to the dish before it.
+    if (before && POINTS_BACK.test(sentence) && !OVER.test(sentence) && !listen(sentence).items.length) { found = before; waiting = false; continue }
+    before = listen(sentence).items.at(-1)?.dish
     // "I always had curry, but from now on dumplings": each part speaks for itself.
     for (const part of sentence.split(/[,;]|\bbut\b/i)) {
       if (LASTING.test(part) && !OVER.test(part)) waiting = true
@@ -51,8 +56,8 @@ export function lastingFacts(text: string): Fact[] {
 }
 
 const KINDS: [Kind, RegExp][] = [
-  ['last', /\b(last|previous|recent)\b(?! name)/], ['allergy', /\b(allerg\w*|diet\w*|avoid|intoleran\w*)\b/], ['usual', /\b(usual|favou?rite|regular)\b/],
-  ['seat', /\b(seat|table|spot|place)\b/], ['dislike', /\bdislike/], ['name', /\bname\b/], ['like', /\b(likes?|preferences?|interests?)\b/], ['usual', /\b(order|dish|food|meal)\b/],
+  ['last', /\b(last|previous|recent)\b(?! name)/], ['allergy', /\b(allerg\w*|diet\w*|avoid|intoleran\w*)\b/], ['usual', /\b(usuals?|favou?rites?|regulars?)\b/],
+  ['seat', /\b(seat|table|spot|place)\b/], ['dislike', /\bdislike/], ['name', /\bname\b/], ['usual', /\b(orders?|dish(?:es)?|foods?|meals?)\b/], ['like', /\b(likes?|preferences?|interests?)\b/],
 ]
 /** What a field called `label` holds, such as "favouriteDish" or "Diet". */
 export const kindOf = (label: string): Kind | null => {

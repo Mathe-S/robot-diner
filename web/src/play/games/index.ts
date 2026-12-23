@@ -4,5 +4,12 @@ import { game as day02 } from './day02.ts'
 import { game as day03 } from './day03.ts'
 import { game as day04 } from './day04.ts'
 import { game as day05 } from './day05.ts'
+import { game as day06 } from './day06.ts'
+import { game as day07 } from './day07.ts'
+import { game as day11 } from './day11.ts'
+import { game as day12 } from './day12.ts'
+import { game as day13 } from './day13.ts'
+import { game as day14 } from './day14.ts'
+import { game as day17 } from './day17.ts'
 
-export const GAMES: Record<number, MakeGame> = { 1: day01, 2: day02, 3: day03, 4: day04, 5: day05 }
+export const GAMES: Record<number, MakeGame> = { 1: day01, 2: day02, 3: day03, 4: day04, 5: day05, 6: day06, 7: day07, 11: day11, 12: day12, 13: day13, 14: day14, 17: day17 }

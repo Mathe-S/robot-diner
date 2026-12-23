@@ -1,6 +1,7 @@
 /** All sound is made here, live: effects, footsteps, the room, the weather, and a slow tune for each day. */
 import type { DinerEvent, PlaceId } from '../../../shared/types.ts'
-import { MOODS, moodFor, SONGS, type Mood } from './moods.ts'
+import { lookOfTool } from '../stage/cast/tools.ts'
+import { MOODS, moodFor, SONGS, type Mood, type Style } from './moods.ts'
 
 export type Effect = 'good' | 'wrong' | 'coin' | 'bell' | 'fuse' | 'meow' | 'flicker' | 'tap'
 export type Sound = {
@@ -8,7 +9,7 @@ export type Sound = {
   setOn(on: boolean): void
   /** Call from a click or key press: browsers allow sound only after one. Safe to call often. */
   wake(): void
-  /** The tune and the weather. Days 1 to 5 have their own, later days follow their place. */
+  /** The tune and the weather. Days 1 to 5 have their own, later days play the tune of their place in their own key and pace. */
   mood(place: PlaceId, day?: number): void
   /** A song from the shop instead of the day's tune. Null, or an unknown id, brings the tune back. */
   setSong(id: string | null): void
@@ -27,7 +28,7 @@ export type Sound = {
 type Desk = {
   ctx: AudioContext
   master: GainNode; music: GainNode; tone: BiquadFilterNode
-  weather: GainNode; hum: GainNode; voices: GainNode
+  weather: GainNode; sky: BiquadFilterNode; hum: GainNode; voices: GainNode
   noise: AudioBuffer
 }
 
@@ -52,7 +53,8 @@ function buildDesk(): Desk {
   const loop = (to: AudioNode, rate = 1) => { const source = ctx.createBufferSource(); source.buffer = noise; source.loop = true; source.playbackRate.value = rate; source.connect(to); source.start() }
 
   const weather = gain(0, master)
-  loop(filter('bandpass', 900, 0.4, weather))
+  const sky = filter('bandpass', 900, 0.4, weather)
+  loop(sky)
   // The cold boxes hum, and voices are noise in the range of speech that slowly swells.
   const hum = gain(0, master)
   for (const [frequency, volume] of [[55, 0.6], [110, 0.3], [165, 0.08]] as const) { const osc = ctx.createOscillator(); osc.frequency.value = frequency; osc.connect(gain(volume, hum)); osc.start() }
@@ -65,7 +67,7 @@ function buildDesk(): Desk {
     slow.start()
     loop(filter('bandpass', frequency, 3, swell), 0.5)
   }
-  return { ctx, master, music, tone, weather, hum, voices, noise }
+  return { ctx, master, music, tone, weather, sky, hum, voices, noise }
 }
 
 export function createSound({ on: start = true }: { on?: boolean } = {}): Sound {
@@ -82,7 +84,8 @@ export function createSound({ on: start = true }: { on?: boolean } = {}): Sound 
 
   function settle(fast = 0.8) {
     if (!desk) return
-    const { ctx, weather, hum, voices, tone, music } = desk
+    const { ctx, weather, sky, hum, voices, tone, music } = desk
+    sky.frequency.setTargetAtTime(current.tone ?? 900, ctx.currentTime, fast)
     // In the dark the machines stop, and you hear the rain.
     weather.gain.setTargetAtTime(current.weather * (dark ? 1.7 : 1), ctx.currentTime, fast)
     hum.gain.setTargetAtTime(inside && !dark ? 0.014 : 0, ctx.currentTime, dark ? 0.08 : fast)
@@ -114,7 +117,7 @@ export function createSound({ on: start = true }: { on?: boolean } = {}): Sound 
     osc.start(at); osc.stop(at + length + 0.05)
   }
 
-  function playSong(style: 'piano' | 'bass' | 'lullaby', chord: number[], at: number, beat: number) {
+  function playSong(style: Exclude<Style, 'pads'>, chord: number[], at: number, beat: number) {
     const now = bar % 4
     const [root, third, fifth, top] = chord as [number, number, number, number]
     if (style === 'piano') {
@@ -126,6 +129,20 @@ export function createSound({ on: start = true }: { on?: boolean } = {}): Sound 
       note([root - 12, third - 12, fifth - 12, root - 12 + 11][now]!, at, beat * 0.95, 0.17, 'triangle')
       if (now % 2) for (const n of [third, top]) note(n + 12, at + beat * 0.1, beat * 0.35, 0.024, 'triangle')
       if (bar % 8 === 3 || bar % 8 === 6) note(fifth + 24, at + beat / 2, beat * 0.5, 0.03)
+    } else if (style === 'waltz') {
+      // Low, high, high, and a small tune on top.
+      const three = bar % 3
+      if (three === 0) note(root - 12, at, beat * 2.6, 0.15)
+      else for (const n of [third, fifth]) note(n, at, beat * 0.8, 0.045, 'triangle')
+      if ((bar * 5) % 9 < 4) note([top, fifth + 12, third + 12][three]! + 12, at + Math.random() * 0.02, beat * 1.9, 0.045)
+    } else if (style === 'clues') {
+      note([root - 12, third - 12, fifth - 12, third - 12][now]!, at, beat * 0.8, 0.14, 'triangle')
+      if (now === 1) for (const n of [third, fifth, top]) note(n, at + beat * 0.66, beat * 0.5, 0.03, 'triangle')
+      if (bar % 16 === 10 || bar % 16 === 13) note(top + 12, at + beat / 2, beat * 2.4, 0.045)
+    } else if (style === 'fair') {
+      if (now % 2 === 0) note(now ? fifth - 12 : root - 12, at, beat * 0.9, 0.15, 'triangle')
+      for (const n of [third, fifth, top]) note(n + 12, at + beat / 2, beat * 0.3, 0.02, 'triangle')
+      if ((bar * 7) % 11 < 6) note([top, fifth, top + 2, third + 12][now]! + 12, at, beat * 0.7, 0.036, 'triangle')
     } else {
       if (now === 0) for (const n of chord) note(n, at, beat * 4.6, 0.045)
       const line = [top, fifth, top + 3, fifth][now]!
@@ -139,7 +156,7 @@ export function createSound({ on: start = true }: { on?: boolean } = {}): Sound 
     if (!on || document.hidden) { next = Math.max(next, ctx.currentTime + 0.1); return }
     const { beat, chords, walking, style = 'pads' }: Mood = song ? { ...current, walking: false, ...song } : current
     while (next < ctx.currentTime + 0.5) {
-      const chord = chords[Math.floor(bar / 4) % chords.length]!
+      const chord = chords[Math.floor(bar / (style === 'waltz' ? 3 : 4)) % chords.length]!
       const root = chord[0]!
       if (style !== 'pads') playSong(style, chord, next, beat)
       else if (bar % 4 === 0) {
@@ -206,6 +223,20 @@ export function createSound({ on: start = true }: { on?: boolean } = {}): Sound 
     bill: () => each(6, (i) => blip(1400, 1300, 0.03, 'square', 0.012, i * 0.07)),
     // The bell rings when the plate is there, so the way to it stays quiet.
     serve: () => { rustle(700, 0.12, 0.03) },
+    note: (s) => each(Math.max(2, Math.round(s * 4)), (i) => rustle(3600 + (i % 3) * 500, 0.09, 0.022, i * 0.23)),
+    card: () => rustle(2600, 0.14, 0.035),
+    cards: () => { rustle(300, 0.22, 0.05); each(3, (i) => rustle(2800, 0.09, 0.03, 0.35 + i * 0.12)) },
+    file: () => { rustle(300, 0.22, 0.06); rustle(2600, 0.18, 0.03, 0.35) },
+    phone: () => each(2, (i) => { blip(1180, 1175, 0.22, 'triangle', 0.02, i * 0.34); blip(1480, 1475, 0.22, 'triangle', 0.016, i * 0.34 + 0.03) }),
+    taste: (s) => { blip(1700, 1650, 0.18, 'sine', 0.03); blip(520, 640, 0.16, 'sine', 0.03, s * 0.62) },
+    score: () => { blip(560, 600, 0.1, 'triangle', 0.035); blip(760, 800, 0.14, 'triangle', 0.03, 0.12) },
+    sign: (s) => { rustle(2600, 0.1, 0.03); blip(170, 60, 0.12, 'square', 0.045, s * 0.5) },
+    season: () => each(5, (i) => rustle(6200, 0.07, 0.03, i * 0.13)),
+    bake: (s) => { rustle(420, 0.2, 0.05); blip(1560, 1540, 0.4, 'sine', 0.035, s * 0.76) },
+    deliver: () => { rustle(1500, 0.12, 0.04); blip(200, 90, 0.1, 'triangle', 0.045, 0.2) },
+    greet: () => { blip(560, 760, 0.12, 'sine', 0.035); blip(760, 900, 0.14, 'sine', 0.03, 0.13) },
+    clock: (s) => { each(Math.round(s * 4), (i) => blip(i % 2 ? 1500 : 1800, 1400, 0.025, 'square', 0.012, i * 0.25)); each(4, (i) => blip(2100, 2080, 0.06, 'triangle', 0.02, s * 0.82 + i * 0.07)) },
+    'cool-box': () => { rustle(900, 0.12, 0.05); rustle(5200, 0.5, 0.018, 0.12) },
   }
 
   function power(off: boolean) {
@@ -247,7 +278,7 @@ export function createSound({ on: start = true }: { on?: boolean } = {}): Sound 
           if (event.show?.problem === 'fuse') return effects.fuse()
           if (event.show?.problem === 'stuck') return knock(4)
           if (event.kind === 'again') return effects.wrong()
-          return (tools[event.tool] ?? (() => blip(360, 420, 0.12, 'triangle', 0.035)))(event.ms / 1000 / speed, event.id)
+          return (tools[lookOfTool(event.tool)] ?? (() => blip(360, 420, 0.12, 'triangle', 0.035)))(event.ms / 1000 / speed, event.id)
         case 'done':
           hush(event.id)
           if (event.failed) blip(240, 110, 0.25, 'triangle', 0.05)
