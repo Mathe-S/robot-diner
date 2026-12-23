@@ -6,7 +6,7 @@ import type { DinerEvent, Kind, Power, Timed } from '../../../shared/types.ts'
 import type { Feed } from '../stage/feed.ts'
 
 export const ROBOTS = ['Bolt', 'Pip', 'Mona'] as const
-export const KEYS = [['1', 'q', 'a'], ['2', 'w', 's'], ['3', 'e', 'd']] as const
+export const KEYS = [['1', 'q', 'a', 'z'], ['2', 'w', 's', 'x'], ['3', 'e', 'd', 'c']] as const
 export const SECONDS = 60
 const START_COINS = 10
 const NEXT_GUEST_MS = 1300
