@@ -43,6 +43,11 @@ export function HandScreen({ day }: { day: DayInfo }) {
   }, [over, won, day.id])
 
   const info = day.hand!
+  /** The bubbles over the scene disappear. What a guest wants should not. */
+  const wish = (robot: number) => {
+    const event = game.events.findLast(({ event: e }) => 'robot' in e && e.robot === robot && (e.type === 'seat' || (e.type === 'say' && e.who === 'guest')))?.event
+    return event?.type === 'seat' ? event.says : event?.type === 'say' ? event.text : undefined
+  }
   return (
     <div className="hand">
       <TopBar back={{ to: { screen: 'paper', day: day.id }, label: 'Paper' }} title={<span>By hand: {day.title}</span>}>
@@ -56,9 +61,9 @@ export function HandScreen({ day }: { day: DayInfo }) {
           {view.lanes.map((lane, i) => (
             <div className="lane panel" key={i}>
               <div className="lane-name"><Robot id={STATIONS[i]!} size={30} /><b>{ROBOTS[i]}</b>{lane.patience !== null && <span className={lane.patience < 0.3 ? 'patience low' : 'patience'} aria-hidden="true"><i style={{ width: `${lane.patience * 100}%` }} /></span>}</div>
-              {lane.gone ? <p className="soft">Next guest</p> : lane.buttons.map((b, n) => (
+              {lane.gone ? <p className="soft">Next guest</p> : <>{wish(i) && <p className="lane-wish">{wish(i)}</p>}{lane.buttons.map((b, n) => (
                 <button key={n} className={`button ${b.main ? 'main' : ''} ${b.set ? 'set' : ''}`} aria-disabled={b.off || undefined} aria-keyshortcuts={KEYS[i]![n]} onClick={() => game.press(i, n)}><span>{b.label}</span><kbd>{KEYS[i]![n]!.toUpperCase()}</kbd></button>
-              ))}
+              ))}</>}
             </div>
           ))}
         </div>

@@ -80,6 +80,7 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   const troubles = scenario.trouble.map((t) => ({ ...t, struck: false }))
   const held: (() => void)[] = []
   const lastDone = new Map<Ticket, { work: Work; real: number }>()
+  const didBefore = new Map<Ticket, Set<string>>()
   let kitchen: ChildProcess | null = null
   let power: Power = 'on'
   let over = false
@@ -232,6 +233,10 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
     const { robot } = ticket
     const use = rules.use(ticket, tool, args)
     const work: Work = { label: use.label ?? tool, kind: use.error ? 'bad' : (use.kind ?? 'ok') }
+    // Rules also say "again" to work that nobody needed. The first time, that is only wrong.
+    const before = didBefore.get(ticket) ?? new Set()
+    if (work.kind === 'again' && !before.has(tool)) work.kind = 'bad'
+    didBefore.set(ticket, before.add(tool))
     if (use.label !== '') ticket.work.push(work)
     if (use.error) ticket.thrown.add(use.error.message)
     const show = ++showId

@@ -3,6 +3,7 @@ import type { Day, Ticket } from '../../server/engine/day.ts'
 import { MENU, type Guest } from './equipment.ts'
 import { info } from './info.ts'
 import type { Page, Visit } from './kitchen.ts'
+import { one } from '../../shared/words.ts'
 
 /**
  * One thing a guest says. `wants` is the dish that belongs to it, or null when
@@ -37,7 +38,7 @@ const STORIES = {
   ],
   once: (dish: string, other: string): Line[][] => [
     [{ says: `Good evening, I'm NAME. ${the(dish)} That's my usual.`, wants: dish }],
-    [{ says: `Something else today: one ${other}, just this once.`, wants: other }],
+    [{ says: `Something else today: ${one(other)}, just this once.`, wants: other }],
     [{ says: 'Back to normal. The usual, please.', wants: dish, goal: 0 }],
   ],
 }

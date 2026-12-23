@@ -120,7 +120,7 @@ export const info: DayInfo = {
       {
         id: 'test-4',
         name: 'Greta',
-        says: 'One dumplings, please. And show me my private menu, like last year.',
+        says: 'Some dumplings, please. And show me my private menu, like last year.',
         input: { card: '26-495' },
       },
     ],

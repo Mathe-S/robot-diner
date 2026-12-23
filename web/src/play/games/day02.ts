@@ -1,3 +1,4 @@
+import { One } from '../../../../shared/words.ts'
 import { ROBOTS, shuffle, type Lane, type MakeGame } from '../engine.ts'
 
 /** stuck: how many tries the door fails. -1 means the shelf is empty. */
@@ -22,7 +23,7 @@ export const game: MakeGame = (k) => {
     patience: 13_000,
     guest() {
       const [dish, stuck] = dishes[n++ % dishes.length]!
-      return { guest: { dish, stuck, left: stuck, food: '', got: false, asked: false } satisfies Guest, name: dish, says: `One ${dish}, please.` }
+      return { guest: { dish, stuck, left: stuck, food: '', got: false, asked: false } satisfies Guest, name: dish, says: `${One(dish)}, please.` }
     },
     buttons: ({ guest, busy }: Lane<Guest>) => [
       { label: busy ? 'Working' : guest.food ? 'Serve' : guest.got ? 'Fry' : 'Open the pantry', off: busy, main: true },

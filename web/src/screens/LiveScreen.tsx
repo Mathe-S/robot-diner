@@ -9,6 +9,7 @@ import { Link } from '../ui/Link.tsx'
 import { Robot, ROBOT_NAMES, STATIONS } from '../ui/Robot.tsx'
 import { useFeedSound } from '../ui/sound.ts'
 import { StageView } from '../ui/Stage.tsx'
+import { doing } from '../stage/labels.ts'
 import { TopBar } from '../ui/TopBar.tsx'
 
 /** The big moments in words, for everyone who can't watch the scene. */
@@ -16,7 +17,7 @@ function caption(event: DinerEvent, before: readonly Timed[], place: PlaceId): s
   // The first "on" is only the opening of the day.
   if (event.type === 'power' && event.state === 'on' && !before.some((e) => e.event.type === 'power' && e.event.state === 'off')) return null
   if (event.type === 'power') return { warn: 'The lights flicker.', off: 'The power is out. The kitchen process is dead.', on: 'The power is back. A new kitchen starts.' }[event.state]
-  if (event.type === 'use' && event.kind === 'again') return `${ROBOT_NAMES[STATIONS[event.robot]!]} does the ${event.tool} step again.`
+  if (event.type === 'use' && event.kind === 'again') return `${ROBOT_NAMES[STATIONS[event.robot]!]} does it again: ${doing(event.tool).toLowerCase()}.`
   if (event.type === 'leave' && !event.happy) return place === 'office' ? `${ROBOT_NAMES[STATIONS[event.robot]!]}'s case went wrong.` : `${ROBOT_NAMES[STATIONS[event.robot]!]}'s guest leaves unhappy.`
   return null
 }

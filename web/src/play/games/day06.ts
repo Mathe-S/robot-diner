@@ -1,3 +1,4 @@
+import { One } from '../../../../shared/words.ts'
 import { pick, shuffle, type Lane, type MakeGame } from '../engine.ts'
 
 const DISHES = ['curry', 'satay', 'pie', 'soup', 'pancakes', 'noodles']
@@ -34,7 +35,7 @@ export const game: MakeGame = (k) => {
     const known = free.sort((a, b) => a.visits - b.visits)[0]
     if (!known || turn % 5 === 3) {
       const tourist = person(tourists[walkIns++ % tourists.length]!)
-      return { guest: { kind: 'tourist', person: tourist, options: [] }, says: `One ${tourist.dish}, please. I'm only passing through.` }
+      return { guest: { kind: 'tourist', person: tourist, options: [] }, says: `${One(tourist.dish)}, please. I'm only passing through.` }
     }
     if (known.visits > 1 && turn % 4 === 0) {
       const old = known.dish
