@@ -52,3 +52,19 @@ test('saving formats the code, and code changed elsewhere is never lost', async 
   await expect(page.locator('.monaco-editor .view-lines').first()).toContainText('typing')
   expect(readFileSync(FILE, 'utf8')).toContain('// twice')
 })
+
+test('saving still works after many saves in one visit', async ({ page }) => {
+  await open(page)
+  await end(page)
+  // A browser refuses a page's saves once too many of them stay open.
+  const refused: string[] = []
+  page.on('requestfailed', (request) => { if (request.method() === 'PUT') refused.push(request.failure()?.errorText ?? '') })
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.type(`// ${i}`)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press(`${mod}+s`)
+    await expect.poll(() => readFileSync(FILE, 'utf8'), { timeout: 5000 }).toContain(`// ${i}\n`)
+  }
+  await expect(page.getByText('Not saved, trying again')).toHaveCount(0)
+  expect(refused).toEqual([])
+})

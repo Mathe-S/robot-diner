@@ -17,17 +17,19 @@ const listFiles = async (day: number) => {
   if (!res.ok || !body.dir || !body.files) throw new Error(body.error ?? NO_ANSWER)
   return { dir: body.dir, files: body.files }
 }
-const diskOf = (day: number): Disk => ({
+export const diskOf = (day: number): Disk => ({
   async read() { return (await listFiles(day)).files },
   async save(name, code, base) {
+    const send = (keepalive: boolean) => fetch(`/api/day/${day}/files/${encodeURIComponent(name)}`, {
+      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, base }), keepalive,
+    })
     try {
-      const res = await fetch(`/api/day/${day}/files/${encodeURIComponent(name)}`, {
-        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, base }),
-        // Lets the last save finish when the page closes. Browsers allow this for small texts only.
-        keepalive: code.length + base.length < 20_000,
-      })
-      if (res.ok) return { kind: 'saved' }
+      // Keepalive lets the last save finish when the page closes. Browsers allow it for 64 KB at a time,
+      // in all open requests together, and refuse the rest. An ordinary request still works then.
+      const res = code.length + base.length < 20_000 ? await send(true).catch(() => send(false)) : await send(false)
+      // Always read the answer. Until then the browser counts the request as open, and soon refuses every save.
       const body = (await res.json().catch(() => ({}))) as { code?: unknown; error?: string }
+      if (res.ok) return { kind: 'saved' }
       if (res.status === 409 && typeof body.code === 'string') return { kind: 'conflict', code: body.code }
       return { kind: 'failed', message: body.error ?? NO_ANSWER }
     } catch { return { kind: 'failed', message: NO_ANSWER } }
