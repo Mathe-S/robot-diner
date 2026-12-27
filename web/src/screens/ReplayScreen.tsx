@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { darkOf, endOf, firstMistake, savedAt, stepsOf, visitsOf } from '../../../shared/recording.ts'
-import type { DayInfo, Recording } from '../../../shared/types.ts'
+import type { DayInfo, Recording, Spot } from '../../../shared/types.ts'
 import { ReplayFeed } from '../lib/replay.ts'
 import { go } from '../lib/router.ts'
 import { useGame } from '../state.ts'
+import { Logs } from '../ui/Logs.tsx'
 import { Robot, ROBOT_NAMES, STATIONS } from '../ui/Robot.tsx'
 import { StageView } from '../ui/Stage.tsx'
 import { useFeedSound } from '../ui/sound.ts'
@@ -49,6 +50,9 @@ function Replay({ day, recording }: { day: DayInfo; recording: Recording }) {
     return end !== null && end > now ? { ...s, state: 'running' as const, span: { ...s.span, ms: undefined, output: undefined, error: undefined }, uses: s.uses.filter((u) => u.at <= now) } : s
   })
   const saved = savedAt(picked, now, recording)
+  // What the kitchen printed while it started belongs to nobody, so everybody sees it.
+  const logs = recording.logs?.filter((l) => l.at <= now && (!l.ticket || l.ticket === picked)) ?? []
+  const toCode = (spot: Spot) => { useGame.setState({ pending: { day: day.id, spot } }); go({ screen: 'workshop', day: day.id }) }
   const left = (at: number) => `${(at / ms) * 100}%`
   return (
     <div className="replay">
@@ -92,10 +96,11 @@ function Replay({ day, recording }: { day: DayInfo; recording: Recording }) {
             <p className="soft">{ROBOT_NAMES[STATIONS[visit.robot]!]}'s guest, {seconds(visit.from)} to {seconds(visit.to)}</p>
             <h3>Steps so far</h3>
             {steps.length ? <Steps steps={steps} /> : <p className="soft">Nothing has started yet at this moment.</p>}
+            {!!recording.logs?.length && <><h3>Logs</h3>{logs.length ? <Logs logs={logs} onSpot={toCode} /> : <p className="soft">Nothing printed for this guest at this moment.</p>}</>}
             {day.exports[0].kind === 'workflow' && <><h3>What Mastra has saved</h3>
               {saved.length ? <ul className="chips">{saved.map((s) => <li key={s.id} className={s.status === 'success' ? 'success' : s.status === 'failed' ? 'failed' : 'running'}>{s.id}: {s.status}</li>)}</ul> : <p className="soft">Nothing yet.</p>}
               <p className="soft">After a crash, only steps marked success are safe.</p></>}
-            {mistake?.ticket === picked && mistake.spot && <button className="button" onClick={() => { useGame.setState({ pending: { day: day.id, spot: mistake.spot! } }); go({ screen: 'workshop', day: day.id }) }}>Open {mistake.spot.file}, line {mistake.spot.line}</button>}
+            {mistake?.ticket === picked && mistake.spot && <button className="button" onClick={() => toCode(mistake.spot!)}>Open {mistake.spot.file}, line {mistake.spot.line}</button>}
           </>}
         </aside>
       </div>

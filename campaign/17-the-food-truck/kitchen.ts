@@ -8,7 +8,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
-import type { ToKitchen } from '../../kitchen/messages.ts'
+import type { FromKitchen, ToKitchen } from '../../kitchen/messages.ts'
 import type { Setup } from '../../kitchen/setup.ts'
 import { use } from '../../kitchen/use.ts'
 import { linkOf } from './equipment.ts'
@@ -40,7 +40,9 @@ async function listen() {
     const answer = (message: ToKitchen) => { if (!wire.destroyed) wire.write(`${JSON.stringify(message)}\n`) }
     wire.on('error', () => {})
     createInterface({ input: wire }).on('line', (line) => {
-      const { useId, tool, ticket, args } = JSON.parse(line) as { useId: number; tool: string; ticket: string; args: Record<string, unknown> }
+      const message = JSON.parse(line) as Extract<FromKitchen, { type: 'use' | 'log' }>
+      if (message.type === 'log') return void process.send?.(message)
+      const { useId, tool, ticket, args } = message
       use(tool, ticket, args).then(
         (value) => answer({ type: 'reply', useId, value }),
         (error: Error) => answer({ type: 'reply', useId, error: { name: error.name, message: error.message } }),

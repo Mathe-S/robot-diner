@@ -1,5 +1,5 @@
 /** Messages between the diner (parent process) and the kitchen (child process). */
-import type { KitchenExport, Span, Spot, StepStatus } from '../shared/types.ts'
+import type { KitchenExport, Log, Span, Spot, StepStatus } from '../shared/types.ts'
 
 /** start: a new guest. recover: the same, after a power cut. resume: somebody answered a suspended run. */
 export type Job = {
@@ -33,3 +33,4 @@ export type FromKitchen =
   | { type: 'suspended'; ticket: string; payload: unknown }
   | { type: 'finished'; ticket: string; status: string; error?: string; at?: Spot; steps: StepStatus[]; text?: string; data?: unknown }
   | { type: 'span'; span: Omit<Span, 'at' | 'ms'>; ended: boolean }
+  | { type: 'log'; log: Omit<Log, 'at'> }

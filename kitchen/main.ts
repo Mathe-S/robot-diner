@@ -3,9 +3,9 @@
  * kills it with SIGKILL when the power goes, then starts a new one. Only what
  * Mastra saved to storage survives.
  */
-import { join, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import type { Spot } from '../shared/types.ts'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { catchLogs, spotOf as spotIn } from './logs.ts'
 import type { FromKitchen, KitchenOptions, ToKitchen } from './messages.ts'
 import { createRecorder } from './recorder.ts'
 import { mastraMaker, type Serve, type Setup } from './setup.ts'
@@ -19,17 +19,9 @@ const messageOf = (error: unknown) => {
   return typeof message === 'string' ? message : String(error)
 }
 
-/** The first place in the player's own files that the error passed through, if any. */
-function spotOf(error: unknown): Spot | undefined {
-  const { stack, cause } = (error ?? {}) as { stack?: unknown; cause?: unknown }
-  for (const row of typeof stack === 'string' ? stack.split('\n') : []) {
-    const match = /(?:\(|at (?:async )?)((?:file:\/\/)?[^()]+?):(\d+):(\d+)\)?$/.exec(row.trim())
-    if (!match) continue
-    const path = match[1]!.startsWith('file:') ? fileURLToPath(match[1]!.split('?')[0]!) : match[1]!
-    if (path.startsWith(options.dir + sep)) return { file: path.slice(options.dir.length + 1), line: Number(match[2]), column: Number(match[3]) }
-  }
-  return cause ? spotOf(cause) : undefined
-}
+const spotOf = (error: unknown) => spotIn(error, options.dir)
+// Before any of the player's files are loaded, because those may print too.
+catchLogs(options.dir, (log) => send({ type: 'log', log: { ...log, ticket: currentGuest.getStore() } }))
 
 process.on('disconnect', () => process.exit(0))
 

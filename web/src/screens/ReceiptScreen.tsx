@@ -7,6 +7,7 @@ import { DAYS } from '../lib/campaign.ts'
 import { go } from '../lib/router.ts'
 import { useGame } from '../state.ts'
 import { Link } from '../ui/Link.tsx'
+import { Logs, namesOf } from '../ui/Logs.tsx'
 import { sound } from '../ui/sound.ts'
 import { Star } from '../ui/Stars.tsx'
 import { TopBar } from '../ui/TopBar.tsx'
@@ -64,6 +65,7 @@ export function ReceiptScreen({ day, run }: { day: DayInfo; run: string }) {
         <div className="receipt-side">
           <h1>{report.broken ? 'The diner closed early' : won === 3 ? 'A perfect day' : won ? 'Getting there' : 'A rough day'}</h1>
           {report.broken && <div className="alert"><p>{report.broken}</p>{report.at && <button className="button small" onClick={() => toCode(report.at!)}>Show the line</button>}</div>}
+          {report.broken && !!recording.logs?.length && <section><h3>What your code printed</h3><Logs logs={recording.logs} names={namesOf(recording.events)} onSpot={toCode} /></section>}
           {goals && <ol className="goal-list big">{day.briefing.goals.map((g, i) => <li key={g.name} className={goals[i] ? 'won' : ''}><Star on={goals[i]!} size={34} /><div><b>{g.name}</b><p className="soft">{g.text}</p></div></li>)}</ol>}
           {tokens && <p className="soft">{recording.model} read {tokens.in.toLocaleString()} tokens and wrote {tokens.out.toLocaleString()}. Days with a real model don't change your stars.</p>}
           {report.verdict && <p className="verdict">{report.verdict}</p>}

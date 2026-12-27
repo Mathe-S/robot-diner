@@ -5,6 +5,7 @@ import { api } from '../lib/api.ts'
 import { useLive } from '../lib/live.ts'
 import { useFeedSound } from '../ui/sound.ts'
 import { StageView } from '../ui/Stage.tsx'
+import { Logs } from '../ui/Logs.tsx'
 import { Steps } from '../ui/Steps.tsx'
 
 export type BenchProps = {
@@ -72,6 +73,11 @@ export function BenchPanel({ day, start, onSpot, request }: BenchProps) {
           {run.report.at && <button className="button small" onClick={() => onSpot(run.report!.at!)}>Show the line</button>}
         </div>
       )}
+      {run && (
+        <section><h3>Logs</h3>
+          {run.logs.length ? <Logs logs={run.logs} onSpot={onSpot} /> : <p className="soft">Nothing printed yet. Write <code>console.log(inputData)</code> in a robot's file, and it shows up here.</p>}
+        </section>
+      )}
       {steps.length > 0 && <section><h3>What happened inside</h3><Steps steps={steps} /></section>}
 
       <section>
@@ -82,7 +88,7 @@ export function BenchPanel({ day, start, onSpot, request }: BenchProps) {
           setBusy(null)
         }}>{busy === 'checks' ? 'Running' : 'Run them'}</button></div>
         <p className="soft">Small tests in <code>checks.ts</code>. They show whether your code still works after a change.</p>
-        {checks && <ul className="checks" role="status">{checks.length ? checks.map((c) => <li key={c.name} className={c.pass ? 'good' : 'bad'}><b>{c.pass ? 'Passed' : 'Failed'}</b><span>{c.name}{c.message && <small>{c.message}</small>}</span></li>) : <li>There are no checks in checks.ts yet.</li>}</ul>}
+        {checks && <ul className="checks" role="status">{checks.length ? checks.map((c) => <li key={c.name} className={c.pass ? 'good' : 'bad'}><b>{c.pass ? 'Passed' : 'Failed'}</b><span>{c.name}{c.message && <small>{c.message}</small>}{c.logs && <pre>{c.logs.join('\n')}</pre>}</span></li>) : <li>There are no checks in checks.ts yet.</li>}</ul>}
       </section>
 
       {failures.length > 0 && <section><h3>Guests you lost</h3><p className="soft">Bring one back, with the same trouble.</p>

@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import type { MCPServer } from '@mastra/mcp'
-import type { KitchenOptions } from '../../kitchen/messages.ts'
+import type { FromKitchen, KitchenOptions } from '../../kitchen/messages.ts'
 
 // Stdout belongs to the protocol. Anything else on it would only confuse the truck.
 console.log = console.info = console.debug = console.error
@@ -45,6 +45,8 @@ process.send = (message: unknown) => {
 }
 
 const { currentGuest } = await import('../../kitchen/use.ts')
+const { catchLogs } = await import('../../kitchen/logs.ts')
+catchLogs(dir, (log) => process.send?.({ type: 'log', log: { ...log, ticket: currentGuest.getStore() || undefined } } satisfies FromKitchen))
 const { kitchen } = (await import(pathToFileURL(join(dir, 'pip.ts')).href)) as { kitchen: MCPServer }
 for (const tool of Object.values(kitchen.convertedTools)) {
   const run = tool.execute

@@ -118,6 +118,15 @@ export type Span = {
   /** Model calls only: the tools it could choose from, as the model sees them. */
   offered?: OfferedTool[]
 }
+/** Something the player's code printed, with console.log for example. */
+export type Log = {
+  at: number
+  level: 'log' | 'info' | 'debug' | 'warn' | 'error'
+  text: string
+  /** Missing while the kitchen starts, when no guest is being served. */
+  ticket?: string
+  spot?: Spot
+}
 export type Snapshot = { at: number; ticket: string; steps: StepStatus[] }
 export type RunMode = 'day' | 'bench'
 export type Recording = {
@@ -131,6 +140,8 @@ export type Recording = {
   events: Timed[]
   spans: Span[]
   snapshots: Snapshot[]
+  /** Missing in recordings from before logs were kept. */
+  logs?: Log[]
   report: Report
   /** The real model that did the thinking. Missing for the stand-in. */
   model?: string
@@ -143,10 +154,17 @@ export type RunSummary = Pick<Recording, 'id' | 'day' | 'mode' | 'date' | 'ms' |
 export type Live =
   | { run: string; mode: RunMode; at: number; speed: number; event: DinerEvent }
   | { run: string; mode: RunMode; at: number; speed: number; span: Span }
+  | { run: string; mode: RunMode; at: number; speed: number; log: Log }
   /** Step by step: this piece of work waits for the player. */
   | { run: string; mode: RunMode; at: number; speed: number; waiting: { tool: string; args: Record<string, unknown> } | null }
 
-export type CheckResult = { name: string; pass: boolean; message?: string }
+export type CheckResult = {
+  name: string
+  pass: boolean
+  message?: string
+  /** What the check itself printed. */
+  logs?: string[]
+}
 /** What a check in checks.ts can look at. */
 export type CheckFacts = {
   plates: number

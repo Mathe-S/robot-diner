@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LibSQLStore } from '@mastra/libsql'
-import type { DinerEvent, Live, Power, Recording, Report, RunMode, Scenario, Span, Spot, StepStatus, Work } from '../../shared/types.ts'
+import type { DinerEvent, Live, Log, Power, Recording, Report, RunMode, Scenario, Span, Spot, StepStatus, Work } from '../../shared/types.ts'
 import type { FromKitchen, Job, KitchenOptions, ToKitchen } from '../../kitchen/messages.ts'
 import { busy } from './busy.ts'
 import { Clock } from './clock.ts'
@@ -76,7 +76,7 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
   const database = join(TMP, `${id}.db`)
   const storage = new LibSQLStore({ id: 'diner-ledger', url: `file:${database}` })
   const clock = new Clock(speed)
-  const recording: Recording = { id, day: day.info.id, variant, mode, date: new Date().toISOString(), ms: 0, code: {}, events: [], spans: [], snapshots: [], report: {}, ...(brain && { model: brain.model }) }
+  const recording: Recording = { id, day: day.info.id, variant, mode, date: new Date().toISOString(), ms: 0, code: {}, events: [], spans: [], snapshots: [], logs: [], report: {}, ...(brain && { model: brain.model }) }
   for (const name of readdirSync(dir)) if (name.endsWith('.ts')) recording.code[name] = readFileSync(join(dir, name), 'utf8')
 
   const secrets = Object.entries(brain?.env ?? {}).filter(([name]) => !name.startsWith('DINER_')).map(([, value]) => value)
@@ -271,6 +271,13 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
     onLive?.({ ...stamp(), span: next })
   }
 
+  const logs = recording.logs!
+  function onLog(printed: Omit<Log, 'at'>) {
+    const now = stamp(), log = { ...printed, at: now.at }
+    logs.push(log)
+    onLive?.({ ...now, log })
+  }
+
   /** Some errors come from Mastra itself, such as input a step's schema refuses. Point at the step then. */
   function stepSpot(step: string): Spot | undefined {
     for (const [file, code] of Object.entries(recording.code)) {
@@ -286,15 +293,19 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
     const child = fork(KITCHEN, [JSON.stringify(options)], { execArgv: ['--import', 'tsx'], env: { ...kitchenEnv(), ...brain?.env }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
     kitchen = child
     // Real time: a loop in the player's code doesn't care how fast the diner runs.
-    const seconds = busy() ? 60 : 20
-    const slow = setTimeout(() => finish({ broken: `The kitchen did not open within ${seconds} seconds. Does your code loop forever?` }), seconds * 1000)
+    let slow: NodeJS.Timeout
+    const tooSlow = (seconds: number) => finish({ broken: `The kitchen did not open within ${seconds} seconds. Does your code loop forever?` })
+    // Asked when the time is up, because the computer may have become busy since.
+    slow = setTimeout(() => { if (busy()) slow = setTimeout(tooSlow, 40_000, 60); else tooSlow(20) }, 20_000)
     void done.then(() => clearTimeout(slow))
     child.on('exit', () => finish({ broken: 'The kitchen stopped by itself. The terminal has the details.' }))
     child.on('error', (error) => finish({ broken: error.message }))
     child.on('message', (raw: FromKitchen) => {
       if (over) return
-      lastSign = performance.now()
       const message = secrets.length ? hide(raw, secrets) : raw
+      // Printing is no sign of work: code that is stuck can still print.
+      if (message.type === 'log') return onLog(message.log)
+      lastSign = performance.now()
       if (message.type === 'broken') return finish({ broken: message.message, at: message.at })
       if (message.type === 'use') return useTool(message)
       if (message.type === 'span') return onSpan(message)
@@ -346,6 +357,7 @@ export function startRun({ day, scenario, variant, mode, dir, speed = 1, steppin
     history: () => [
       ...recording.events.map(({ at, event }): Live => ({ ...stamp(), at, event })),
       ...recording.spans.map((span): Live => ({ ...stamp(), span })),
+      ...logs.map((log): Live => ({ ...stamp(), log })),
       { ...stamp(), waiting: lastWaiting },
     ],
     next() {

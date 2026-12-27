@@ -1,6 +1,6 @@
 /** Follows the day or the test that is running on the server. */
 import { create } from 'zustand'
-import type { Live, Report, RunMode, Span, Timed } from '../../../shared/types.ts'
+import type { Live, Log, Report, RunMode, Span, Timed } from '../../../shared/types.ts'
 import type { Feed } from '../stage/feed.ts'
 import { api } from './api.ts'
 
@@ -24,6 +24,7 @@ export type LiveRun = {
   mode: RunMode
   feed: Feed
   spans: Span[]
+  logs: Log[]
   waiting: { tool: string; args: Record<string, unknown> } | null
   speed: number
   report: Report | null
@@ -40,7 +41,7 @@ function receive(live: Live) {
   let { run } = useLive.getState()
   if (!run || run.id !== live.run) {
     feed = new LiveFeed()
-    run = { id: live.run, mode: live.mode, feed, spans: [], waiting: null, speed: live.speed, report: null }
+    run = { id: live.run, mode: live.mode, feed, spans: [], logs: [], waiting: null, speed: live.speed, report: null }
   }
   feed.sync(live.at, live.speed)
   const next: LiveRun = { ...run, speed: live.speed || run.speed }
@@ -50,7 +51,8 @@ function receive(live: Live) {
   } else if ('span' in live) {
     const known = run.spans.findIndex((s) => s.id === live.span.id)
     next.spans = known < 0 ? [...run.spans, live.span] : run.spans.with(known, live.span)
-  } else next.waiting = live.waiting
+  } else if ('log' in live) next.logs = [...run.logs, live.log]
+  else next.waiting = live.waiting
   useLive.setState({ run: next })
   listeners.forEach((listen) => listen(live))
 }
@@ -69,8 +71,10 @@ export function connect() {
     if (!run || run.report) return
     // The run ended while the connection was down. Its recording has the ending.
     const recording = await api.run(run.id).catch(() => null)
-    if (recording) recording.events.slice(run.feed.events.length).forEach(({ at, event }) => receive({ run: run.id, mode: run.mode, at, speed: 1, event }))
-    else useLive.setState({ run: null })
+    if (recording) {
+      useLive.setState({ run: { ...run, logs: recording.logs ?? [] } })
+      recording.events.slice(run.feed.events.length).forEach(({ at, event }) => receive({ run: run.id, mode: run.mode, at, speed: 1, event }))
+    } else useLive.setState({ run: null })
   })
   source.onmessage = ({ data }) => receive(JSON.parse(data) as Live)
 }

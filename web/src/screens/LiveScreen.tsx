@@ -6,6 +6,7 @@ import { onLive, useLive } from '../lib/live.ts'
 import { go } from '../lib/router.ts'
 import { loadGame } from '../state.ts'
 import { Link } from '../ui/Link.tsx'
+import { Logs, namesOf } from '../ui/Logs.tsx'
 import { Robot, ROBOT_NAMES, STATIONS } from '../ui/Robot.tsx'
 import { useFeedSound } from '../ui/sound.ts'
 import { StageView } from '../ui/Stage.tsx'
@@ -27,6 +28,7 @@ export function LiveScreen({ day }: { day: DayInfo }) {
   const connected = useLive((s) => s.connected)
   const [text, setText] = useState('')
   const [idle, setIdle] = useState(false)
+  const [showLogs, setShowLogs] = useState(false)
   useFeedSound(run?.feed ?? null, day.place, day.id)
   useEffect(() => onLive((live) => { if ('event' in live) { const words = caption(live.event, useLive.getState().run?.feed.events ?? [], day.place); if (words) setText(words) } }), [day.place])
   useEffect(() => { if (run) return setIdle(false); const wait = setTimeout(() => setIdle(true), 1500); return () => clearTimeout(wait) }, [run])
@@ -46,9 +48,13 @@ export function LiveScreen({ day }: { day: DayInfo }) {
       <TopBar title={<span>Day {day.id}: {day.title}</span>}>
         {guests?.type === 'open' && <span className="soft"><b>{left}</b> of {guests.guests} {day.place === 'office' ? 'cases' : 'guests'} done</span>}
         <div className="segments small" role="group" aria-label="Speed">{[1, 2].map((s) => <button key={s} aria-pressed={run?.speed === s} onClick={() => void api.speed(s)}>{s}x</button>)}</div>
+        <button className="button small" aria-expanded={showLogs} aria-controls="live-logs" onClick={() => setShowLogs(!showLogs)}>Logs{run?.logs.length ? ` (${run.logs.length})` : ''}</button>
         <button className="button small" onClick={() => void api.stop()}>Close early</button>
       </TopBar>
       <StageView place={day.place} day={day.id} feed={run?.feed ?? null} />
+      <aside className="live-logs panel" id="live-logs" aria-label="Logs from your code" hidden={!showLogs}>
+        {run?.logs.length ? <Logs logs={run.logs} names={namesOf(events)} /> : <p className="soft">Your code has printed nothing today. What you print with <code>console.log</code> shows up here.</p>}
+      </aside>
       <p className="live-caption" role="status">{connected ? text : 'The connection dropped. Trying again.'}</p>
       {idle && !run ? (
         <div className="hand-card panel"><h1>The diner is closed</h1><p>No day is running right now.</p><Link to={{ screen: 'workshop', day: day.id }} className="button main">Back to the workshop</Link></div>
