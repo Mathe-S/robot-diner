@@ -39,6 +39,28 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'Looking things up has three moments, and each can go wrong. In the morning, fillCellar() cuts the cards into pieces (chunks) and turns every piece into numbers (an embedding), so that texts about the same thing get similar numbers. When a guest asks something, the tool finds the pieces with numbers most like the question. Then the model reads those pieces and answers.',
+    fresh: [
+      {
+        name: 'MDocument and chunk()',
+        text: 'Cuts a long text into pieces. A small piece gives a sharper search than a whole page.',
+        code: "const doc = MDocument.fromMarkdown('# Roses\\n## Water\\nEvery day.')\nconst chunks = await doc.chunk({ strategy: 'markdown', headers: [['##', 'section']] })\nconst texts = chunks.map((chunk) => chunk.text)",
+      },
+      {
+        name: 'doEmbed()',
+        text: 'Turns texts into lists of numbers. Texts about the same thing get numbers that are close together.',
+        code: "const { embeddings } = await embedder.doEmbed({ values: ['Roses need water', 'A cactus does not'] })",
+      },
+      {
+        name: 'createIndex() and upsert()',
+        text: 'An index is a drawer for those numbers. upsert() puts them in. With each one you can store metadata: anything you want to know when you find it again.',
+        code: "await shelf.createIndex({ indexName: 'plants', dimension: EMBEDDING_SIZE })\nawait shelf.upsert({\n  indexName: 'plants',\n  vectors: embeddings,\n  metadata: [{ text: 'Roses need water', garden: 'north' }],\n})",
+      },
+      {
+        name: 'query()',
+        text: 'Finds the pieces closest to a question. topK is how many you want. filter looks at the metadata, and leaves out the rest before it picks.',
+        code: "const results = await shelf.query({\n  indexName: 'plants',\n  queryVector: embeddings[0],\n  topK: 2,\n  filter: { garden: 'north' },\n})",
+      },
+    ],
     hints: [
       {
         title: 'Bake what at 180 degrees?',

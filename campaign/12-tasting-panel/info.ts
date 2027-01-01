@@ -39,6 +39,28 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "A scorer sees the order as run.input and the dish as run.output. It works in up to four steps: preprocess, analyze, generateScore and generateReason. Each step can read what the steps before it found. Plain functions are enough today. A model as judge is for questions that a function can't answer.",
+    fresh: [
+      {
+        name: 'createScorer()',
+        text: 'Judges a result and gives it a number. run.input is what went in, and run.output is what came out. The two types behind the name are the types of those two.',
+        code: "const fresh = createScorer<{ flower: string }, { days: number }>({\n  id: 'fresh',\n  description: 'How fresh the flowers are',\n}).generateScore(({ run }) => (run.output.days < 3 ? 1 : 0))",
+      },
+      {
+        name: 'preprocess() and analyze()',
+        text: 'Two moments before the score, to collect what you need. What you return is in results for everything that comes after, as preprocessStepResult and analyzeStepResult.',
+        code: "createScorer<{ flower: string }, { days: number }>({ id: 'fresh', description: 'How fresh' })\n  .preprocess(({ run }) => ({ weeks: run.output.days / 7 }))\n  .analyze(({ results }) => ({ isOld: results.preprocessStepResult.weeks > 1 }))\n  .generateScore(({ results }) => (results.analyzeStepResult.isOld ? 0 : 1))",
+      },
+      {
+        name: 'generateReason()',
+        text: 'Explains the score in words. It gets the results as well, and the score itself.',
+        code: "createScorer<{ flower: string }, { days: number }>({ id: 'fresh', description: 'How fresh' })\n  .generateScore(({ run }) => (run.output.days < 3 ? 1 : 0))\n  .generateReason(({ run, score }) => `${run.output.days} days old, so ${score}`)",
+      },
+      {
+        name: 'notScorable()',
+        text: 'Says that there is nothing to judge here. Then there is no score at all, which is different from a zero.',
+        code: "createScorer<{ flower: string }, { days?: number }>({ id: 'fresh', description: 'How fresh' })\n  .generateScore(({ run }) => (run.output.days === undefined ? notScorable('No date on it') : 1))",
+      },
+    ],
     hints: [
       {
         title: 'Look at the food',

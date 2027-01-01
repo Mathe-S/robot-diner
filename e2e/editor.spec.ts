@@ -68,3 +68,51 @@ test('saving still works after many saves in one visit', async ({ page }) => {
   await expect(page.getByText('Not saved, trying again')).toHaveCount(0)
   expect(refused).toEqual([])
 })
+
+test('the editor says what a function gets, and adds it for you', async ({ page }) => {
+  // Later days are locked in a new game, so the tools of day 19 visit day 1.
+  await page.request.get('/api/day/1/files')
+  writeFileSync(FILE, readFileSync(new URL('../campaign/19-the-members-club/starter/bolt.ts', import.meta.url), 'utf8'))
+  await page.goto('/day/1/workshop')
+  const here = page.getByRole('region', { name: 'What you can use here' })
+  await expect(here).toContainText('Put the cursor in a step')
+  await page.locator('.monaco-editor .view-line', { hasText: 'openMenu(member)' }).click()
+  await expect(here).toContainText('privateMenu, execute of a tool')
+  await expect(here.getByRole('group', { name: 'First, what the model filled in' })).toContainText('member')
+  await here.getByRole('button', { name: 'requestContext' }).click()
+  await expect(here).toContainText('The model never sees them')
+  // The panel takes room, and the line with the cursor is still in sight.
+  await expect(page.locator('.monaco-editor .view-line', { hasText: 'openMenu(member)' })).toBeInViewport({ ratio: 0.9 })
+  await page.setViewportSize({ width: 1100, height: 680 })
+  await here.getByRole('button', { name: 'suspend' }).click()
+  await expect(here.getByRole('button', { name: 'Add suspend' })).toBeInViewport()
+  await here.getByRole('button', { name: 'requestContext' }).click()
+  await here.getByRole('button', { name: 'Add requestContext' }).click()
+  await expect(page.locator('.monaco-editor .view-lines')).toContainText('execute: async ({ member }, { requestContext }) => {')
+  await expect(here).toContainText('Ready: write requestContext')
+  await page.keyboard.press(`${mod}+z`)
+  await expect(page.locator('.monaco-editor .view-lines')).toContainText('execute: async ({ member }) => {')
+  await expect(here.getByRole('button', { name: 'Add requestContext' })).toBeVisible()
+
+  // Closed stays closed.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await here.getByRole('button', { name: /What you can use here/ }).click()
+  await page.reload()
+  await page.locator('.monaco-editor .view-lines').waitFor()
+  await page.locator('.monaco-editor .view-line', { hasText: 'openMenu(member)' }).click()
+  await expect(here).toContainText('privateMenu, execute of a tool')
+  await expect(here.getByRole('group').first()).toBeHidden()
+  await page.evaluate("localStorage.removeItem('robot-diner:here')")
+})
+
+test('the guide introduces the new pieces before the hints', async ({ page }) => {
+  await open(page)
+  const guide = page.getByRole('tabpanel', { name: 'Guide' })
+  const piece = guide.getByRole('listitem').filter({ hasText: 'runId and workflowId' })
+  await expect(piece).toContainText('keeps that number when the power comes back')
+  await expect(piece.locator('pre')).toBeHidden()
+  await piece.getByText('Example').click()
+  await expect(piece.locator('pre')).toContainText('execute: async ({ inputData, runId, workflowId })')
+  // On the first day there is nothing to look back on.
+  await expect(guide.getByText('Everything from earlier days')).toBeHidden()
+})

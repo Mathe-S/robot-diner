@@ -42,6 +42,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'With structuredOutput, an agent returns an object that fits your Zod schema, instead of a nice sentence. The model reads the schema: the names, the types and the descriptions. So the schema is also your clearest prompt. After that, no model is needed. Steps with a plain if decide what happens next.',
+    fresh: [
+      {
+        name: 'structuredOutput',
+        text: 'Makes an agent return an object instead of a sentence. You give it with the message, and find the answer in result.object.',
+        code: "const result = await florist.generate('Ten red tulips, please', {\n  structuredOutput: { schema: z.object({ flower: z.string() }) },\n})\nconsole.log(result.object.flower)",
+      },
+      {
+        name: '.nullable()',
+        text: "Lets a field be null. It gives the model an honest way to say that something wasn't there. Say in .describe() when to use it.",
+        code: "z.object({ colour: z.string().nullable().describe('Null if they did not name a colour') })",
+      },
+      {
+        name: 'errorStrategy',
+        text: "What happens when the answer doesn't fit the schema. Without it, generate() throws an error. With 'fallback' you get your own fallbackValue.",
+        code: "await florist.generate('Something nice, please', {\n  structuredOutput: {\n    schema: z.object({ flower: z.string() }),\n    errorStrategy: 'fallback',\n    fallbackValue: { flower: 'unknown' },\n  },\n})",
+      },
+    ],
     hints: [
       {
         title: 'Words that the kitchen knows',

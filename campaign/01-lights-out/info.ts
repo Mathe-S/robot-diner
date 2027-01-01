@@ -24,6 +24,28 @@ export const info: DayInfo = {
   },
   lesson: {
     brief: 'Each order is one run of this Mastra workflow, and all three robots follow it. When the power fails, the kitchen process is killed, and a new one picks up the unfinished runs.',
+    fresh: [
+      {
+        name: 'createStep()',
+        text: 'One piece of work with a name. inputSchema says what goes in, outputSchema says what comes out, and execute does the work. Mastra saves the run after every finished step.',
+        code: "const cutStep = createStep({\n  id: 'cut',\n  inputSchema: bouquet,\n  outputSchema: bouquet,\n  execute: async ({ inputData }) => {\n    await cut(inputData.flower)\n    return inputData\n  },\n})",
+      },
+      {
+        name: 'createWorkflow()',
+        text: 'Puts steps in order. What one step returns is the inputData of the next. Every chain of .then() ends with .commit().',
+        code: "const flowerShop = createWorkflow({\n  id: 'flower-shop',\n  inputSchema: bouquet,\n  outputSchema: bouquet,\n})\n  .then(cutStep)\n  .then(wrapStep)\n  .commit()",
+      },
+      {
+        name: 'z.object()',
+        text: "Describes the shape of your data. This is Zod, a library that Mastra uses everywhere. A step refuses input that doesn't fit.",
+        code: 'const bouquet = z.object({ flower: z.string(), count: z.number() })',
+      },
+      {
+        name: 'runId and workflowId',
+        text: 'Every run has a number of its own, and it keeps that number when the power comes back. A step gets it beside inputData, between the same brackets.',
+        code: 'execute: async ({ inputData, runId, workflowId }) => {\n  console.log(`${workflowId}, run ${runId}`)\n  return inputData\n},',
+      },
+    ],
     hints: [
       {
         title: 'What does the robot remember?',

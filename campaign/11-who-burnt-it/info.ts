@@ -39,6 +39,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'The recipe runs, and nothing in it looks wrong. So stop staring at the code and look at what went through it. Give Mastra a place to write its traces, put the order number on each one, and hide what is nobody\'s business. Then compare a black dish with a good one.',
+    fresh: [
+      {
+        name: 'new Observability()',
+        text: "Writes down everything that happens in a run: each step, what went in and what came out. That is a trace. An exporter says where it is kept. This one uses Mastra's own storage.",
+        code: "const observability = new Observability({\n  configs: {\n    default: { serviceName: 'flower-shop', exporters: [new MastraStorageExporter()] },\n  },\n})",
+      },
+      {
+        name: 'metadata of a trace',
+        text: 'Labels that you can search by later. They go into tracingOptions when a run starts.',
+        code: "const options: TracingOptions = { metadata: { customer: 'c-12' } }",
+      },
+      {
+        name: 'sensitiveDataFilter',
+        text: "Hides fields in every trace, by name. Your list takes the place of Mastra's own list, so it needs every name that has to stay secret.",
+        code: "new Observability({\n  configs: { default: { serviceName: 'flower-shop', exporters: [new MastraStorageExporter()] } },\n  sensitiveDataFilter: { sensitiveFields: ['address', 'password'] },\n})",
+      },
+    ],
     hints: [
       {
         title: 'Start writing things down',

@@ -43,6 +43,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'The waiter has two kinds of memory. Message history brings back the newest messages of one conversation, up to a number of tokens. Working memory is a small page of facts that the robot keeps up to date itself, with a tool that Mastra adds. memoryFor() says which conversation (thread) and which guest (resource) a visit belongs to.',
+    fresh: [
+      {
+        name: 'new Memory()',
+        text: 'Gives an agent a memory. You hand it to the agent as an option, next to its tools.',
+        code: "const memory = new Memory({ options: { messageHistory: { maxTokens: 2000 } } })\n\nconst florist = new Agent({ id: 'florist', name: 'Florist', instructions: 'You sell flowers.', model: brain, memory })",
+      },
+      {
+        name: 'thread and resource',
+        text: 'Say which conversation this is, and whose it is. One resource can have many threads. You give both with every message.',
+        code: "await florist.generate('Do you have tulips?', { memory: { thread: 'monday-morning', resource: 'customer-12' } })",
+      },
+      {
+        name: 'workingMemory',
+        text: "A small page of facts that the agent keeps up to date. The schema says what may be on it. With scope 'thread' every conversation has its own page. With 'resource' the page follows the person.",
+        code: "new Memory({\n  options: {\n    workingMemory: {\n      enabled: true,\n      scope: 'thread',\n      schema: z.object({ favouriteColour: z.string().optional() }),\n    },\n  },\n})",
+      },
+    ],
     hints: [
       {
         title: 'Where did the page go?',

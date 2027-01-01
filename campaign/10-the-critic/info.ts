@@ -44,6 +44,7 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'You have built every part of this before. The three files work, but in the way of a friendly beginner. No new functions today. Find out which day each problem comes from, and take one guest at a time. The test kitchen has a guest for each of them.',
+    fresh: [],
     hints: [
       {
         title: 'Who came back?',

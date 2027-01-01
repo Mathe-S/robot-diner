@@ -4,6 +4,7 @@ import type { Session } from '../files/session.ts'
 import { isVisited, openInTypeScript, visit } from '../lsp/typescript.ts'
 import { checkSoon } from '../providers/diagnostics.ts'
 import '../providers/register.ts'
+import { addTo, hereAt, type Here } from '../text/here.ts'
 import { describePath } from '../text/paths.ts'
 import { addActions, type Commands } from './actions.ts'
 import { monaco } from './api.ts'
@@ -21,6 +22,8 @@ export type SurfaceState = {
   compare: { title: string; isSame: boolean } | null
   /** Per file: how many mistakes, and the first one. */
   troubles: Record<string, Trouble>
+  /** What the function around the cursor gets. */
+  here: Here | null
 }
 type Place = { model: monaco.editor.ITextModel; position: monaco.IPosition }
 
@@ -41,6 +44,7 @@ export class Surface {
   #trail: Place[] = []
   #here: Place | null = null
   #isGoingBack = false
+  #looking: ReturnType<typeof setTimeout> | undefined
   #state: SurfaceState
   #listeners = new Set<() => void>()
   #cleanups: (() => void)[] = []
@@ -50,20 +54,25 @@ export class Surface {
     this.#diffHost = diffHost
     this.#models = modelsOf(session)
     this.#commands = { ...commands, goBack: () => this.goBack() }
-    this.#state = { file, visited: null, isVisitedInFront: false, compare: null, troubles: {} }
+    this.#state = { file, visited: null, isVisitedInFront: false, compare: null, troubles: {}, here: null }
     this.editor = monaco.editor.create(host, { ...optionsFor(), model: this.#models.get(file) ?? null, ariaLabel: `Code of ${file}` })
     this.#problems = new ServerProblems(this.#models)
     this.#cleanups.push(
       openInTypeScript(this.#models.all),
       addActions(this.editor, this.#commands),
       off(this.editor.onDidBlurEditorWidget(commands.leave)),
-      off(this.editor.onDidChangeCursorPosition(({ position }) => this.#follow(position))),
+      off(this.editor.onDidChangeCursorPosition(({ position }) => { this.#follow(position); this.#lookSoon() })),
+      off(this.editor.onDidChangeModel(() => this.#lookSoon())),
+      off(this.editor.onDidChangeModelContent(() => this.#lookSoon())),
+      () => clearTimeout(this.#looking),
+      this.#keepInSight(),
       off(monaco.editor.onDidChangeMarkers(() => this.#countTroubles())),
       off(monaco.editor.registerEditorOpener({ openCodeEditor: (_source, resource, target) => this.#openFromLink(resource, target) })),
       ...this.#models.all.map((model) => off(model.onDidChangeContent(() => { checkSoon(); if (this.#other) this.#nameCompare() }))),
     )
     checkSoon(0)
     this.#countTroubles()
+    this.#look()
     // The first measurements may be of a stand-in font.
     void document.fonts.load("450 15px 'JetBrains Mono Variable'").then(() => monaco.editor.remeasureFonts())
   }
@@ -110,6 +119,20 @@ export class Surface {
   showProblems(problems: Problem[]) { this.#problems.show(problems) }
   tidy(isAlwaysFormatted = false) { return this.#models.tidy(this.#active(), isAlwaysFormatted ? this.#state.file : undefined) }
   focus() { this.#active().focus() }
+  /** Puts a name between the brackets of the function around the cursor. Undo takes it out again. */
+  add(gift: number, name: string) {
+    const model = this.editor.getModel()
+    const position = this.editor.getPosition()
+    const edit = model && position && addTo(model.getValue(), model.getOffsetAt(position), gift, name)
+    if (!edit) return
+    const range = monaco.Range.fromPositions(model.getPositionAt(edit.start), model.getPositionAt(edit.end))
+    this.editor.pushUndoStop()
+    this.editor.executeEdits('diner.here', [{ range, text: edit.text, forceMoveMarkers: false }])
+    this.editor.pushUndoStop()
+    this.editor.revealRangeInCenterIfOutsideViewport(range)
+    this.#look()
+    this.focus()
+  }
   nextProblem() {
     this.focus()
     this.#active().trigger('status', 'editor.action.marker.next', null)
@@ -207,6 +230,26 @@ export class Surface {
     if (!model || (!own && !isVisited(model))) return false
     this.#open(model, target)
     return true
+  }
+  /** When something below takes room, the line you are on stays visible. */
+  #keepInSight() {
+    let before = this.editor.getLayoutInfo().height
+    return off(this.editor.onDidLayoutChange(({ height }) => {
+      const position = this.editor.getPosition()
+      const top = position ? this.editor.getTopForLineNumber(position.lineNumber) - this.editor.getScrollTop() : -1
+      const room = height - this.editor.getOption(monaco.editor.EditorOption.lineHeight)
+      if (position && top >= 0 && top < before && top > room) this.editor.revealPositionInCenter(position)
+      before = height
+    }))
+  }
+  /** Waits for a pause, because it reads the whole file. */
+  #lookSoon() { clearTimeout(this.#looking); this.#looking = setTimeout(() => this.#look(), 120) }
+  #look() {
+    clearTimeout(this.#looking)
+    const model = this.editor.getModel()
+    const position = this.editor.getPosition()
+    const here = model && position && this.#models.nameOf(model) !== undefined ? hereAt(model.getValue(), model.getOffsetAt(position)) : null
+    if (JSON.stringify(here) !== JSON.stringify(this.#state.here)) this.#set({ here })
   }
   #follow(position: monaco.Position) {
     const model = this.editor.getModel()

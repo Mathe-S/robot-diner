@@ -42,6 +42,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'crew.ts has the three helpers. mona.ts has their leader. Because of agents, Mona sees each helper as a tool, and she chooses by description, just like the robot on day 5 chose its tools. She writes each helper a task. Mastra also sends the conversation along, and when Mona thinks she is finished, she stops.',
+    fresh: [
+      {
+        name: 'agents',
+        text: 'An agent can lead other agents. It sees each of them as a tool, with a name and a description. The description is only for the leader. The instructions are only for the helper.',
+        code: "const gardener = new Agent({\n  id: 'gardener',\n  name: 'Gardener',\n  description: 'Knows when to plant what.',\n  instructions: 'Answer questions about planting.',\n  model: brain,\n})\nnew Agent({ id: 'boss', name: 'Boss', instructions: 'You run a flower shop.', model: brain, agents: { gardener } })",
+      },
+      {
+        name: 'isTaskComplete',
+        text: 'Checks the work each time the agent thinks it is finished. Below a 1 it has to go on, and it reads the reason of the scorer. It belongs in defaultOptions.',
+        code: "new Agent({\n  id: 'boss', name: 'Boss', instructions: 'You run a flower shop.', model: brain,\n  defaultOptions: { isTaskComplete: { scorers: [shopIsClean] } },\n})",
+      },
+      {
+        name: 'messageFilter',
+        text: 'Decides what a helper may read of the conversation. Without it, helpers get everything. You return the messages that may go along.',
+        code: "new Agent({\n  id: 'boss', name: 'Boss', instructions: 'You run a flower shop.', model: brain,\n  defaultOptions: { delegation: { messageFilter: ({ messages }) => messages.slice(-3) } },\n})",
+      },
+    ],
     hints: [
       {
         title: 'Who can do what?',

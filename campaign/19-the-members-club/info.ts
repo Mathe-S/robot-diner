@@ -42,6 +42,28 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "One agent serves everybody, so it has to become a different waiter for each guest. mona.ts is the door. letIn() returns a RequestContext, and that travels with the visit. In bolt.ts, instructions and tools can be functions that read it, and a tool gets it as part of its second argument. What the guest says goes to the model. What the card says goes in the context.",
+    fresh: [
+      {
+        name: 'new RequestContext()',
+        text: 'A small bag of facts about one visit. Your code fills it with set() and sends it along with the message.',
+        code: "const requestContext = new RequestContext()\nrequestContext.set('city', 'Lisbon')\nawait florist.generate('Good morning', { requestContext })",
+      },
+      {
+        name: 'The second value of a tool',
+        text: "A tool's execute gets two values, with a comma between them. The first is the input from the model. The second has the requestContext. If you don't need the first, call it _input.",
+        code: "const weather = createTool({\n  id: 'weather',\n  description: 'Say what the weather is like here.',\n  inputSchema: z.object({}),\n  execute: async (_input, { requestContext }) => {\n    return { city: requestContext?.get('city') }\n  },\n})",
+      },
+      {
+        name: 'Options as functions',
+        text: 'instructions, tools and model of an agent can be functions. They get the requestContext in an object, so each visit can have its own answer.',
+        code: "new Agent({\n  id: 'florist',\n  name: 'Florist',\n  instructions: ({ requestContext }) => `You sell flowers in ${requestContext.get('city')}.`,\n  model: brain,\n})",
+      },
+      {
+        name: 'requestContextSchema',
+        text: 'Says what has to be in the bag. An agent or a tool with this option checks it before it starts, and TypeScript then knows the names too.',
+        code: "const visit = z.object({ city: z.string() })\nconst requestContext = new RequestContext<z.infer<typeof visit>>()\nnew Agent({\n  id: 'florist', name: 'Florist', instructions: 'You sell flowers.', model: brain,\n  requestContextSchema: visit,\n})",
+      },
+    ],
     hints: [
       {
         title: 'Who is this?',

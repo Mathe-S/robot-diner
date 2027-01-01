@@ -43,6 +43,33 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "pip.ts runs in the kitchen, in its own process. Its MCPServer decides what others may use. bolt.ts runs in the truck. Its MCPClient starts the kitchen's process, asks for the list of tools and hands them to the robot, as if they were its own. Your code on one side can't see the code on the other side. Only names, descriptions, schemas and answers cross the street.",
+    fresh: [
+      {
+        name: 'new MCPServer()',
+        text: 'Offers tools to programs that run somewhere else. MCP is a common language for that, and not only Mastra speaks it. Only what is listed under tools can be used.',
+        code: "const shop = new MCPServer({ id: 'shop', name: 'Shop', version: '1.0.0', tools: { stock } })",
+      },
+      {
+        name: 'new MCPClient()',
+        text: 'The other end of the line. It connects to one or more servers. listTools() asks what they offer, and gives you tools that an agent can use.',
+        code: "const phone = new MCPClient({ servers: { shop: { command: 'node', args: ['shop.js'] } } })\nconst tools = await phone.listTools()",
+      },
+      {
+        name: 'timeout',
+        text: 'How long the client waits for an answer, in milliseconds. It is an option of one server.',
+        code: "new MCPClient({ servers: { shop: { command: 'node', args: ['shop.js'], timeout: 2000 } } })",
+      },
+      {
+        name: 'requireToolApproval',
+        text: 'Asks a person before a tool runs. Use true for every tool, or a function that looks at the name of the tool.',
+        code: "new MCPClient({\n  servers: {\n    shop: { command: 'node', args: ['shop.js'], requireToolApproval: ({ toolName }) => toolName.startsWith('delete') },\n  },\n})",
+      },
+      {
+        name: 'tools as a function',
+        text: 'The tools of an agent can be a function. Mastra calls it again for every message, so the list is always fresh.',
+        code: "new Agent({ id: 'florist', name: 'Florist', instructions: 'You sell flowers.', model: brain, tools: async () => ({ stock }) })",
+      },
+    ],
     hints: [
       {
         title: 'What does the kitchen offer?',

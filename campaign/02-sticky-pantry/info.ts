@@ -33,6 +33,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'The pantry is an outside service having a bad day. A stuck door throws an Error, and the next try may work. A dish that has run out throws SoldOut, and no try will ever work.',
+    fresh: [
+      {
+        name: 'retries',
+        text: 'How often Mastra tries a step again when it throws an error. It is an option of the step, next to its id.',
+        code: "const waterStep = createStep({\n  id: 'water',\n  retries: 2,\n  inputSchema: bouquet,\n  outputSchema: bouquet,\n  execute: async ({ inputData }) => {\n    await water(inputData.flower)\n    return inputData\n  },\n})",
+      },
+      {
+        name: '.branch()',
+        text: 'Lets a workflow choose. You give it pairs of a question and a step. Every step whose question returns true will run.',
+        code: 'flowerShop\n  .then(cutStep)\n  .branch([\n    [async ({ inputData }) => inputData.count > 10, boxStep],\n    [async ({ inputData }) => inputData.count <= 10, wrapStep],\n  ])\n  .commit()',
+      },
+      {
+        name: '.extend()',
+        text: 'Makes a new schema from an old one, with more fields. Handy when a step returns its input and something extra.',
+        code: 'const priced = bouquet.extend({ price: z.number() })',
+      },
+    ],
     hints: [
       {
         title: 'Try again',

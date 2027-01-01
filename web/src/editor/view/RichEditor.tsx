@@ -6,6 +6,7 @@ import { Surface, type SurfaceState, type Version } from '../monaco/surface.ts'
 import { applyTheme } from '../monaco/themes.ts'
 import { ConflictBar } from './ConflictBar.tsx'
 import { Help } from './Help.tsx'
+import { HerePanel } from './HerePanel.tsx'
 import { SaveStatus } from './SaveStatus.tsx'
 import { PANEL_ID, tabId, Tabs, VISITED } from './Tabs.tsx'
 import { useSaveKey } from './useSafeKeeping.ts'
@@ -21,8 +22,8 @@ export function RichEditor({ session, files, theme, onOpenDay, onTest, ref }: Pa
   /** The version on disk is being compared, to help choose between the two. */
   const [conflictShown, setConflictShown] = useState(false)
   const first = files[0]!.name
-  const start = useMemo((): SurfaceState => ({ file: first, visited: null, isVisitedInFront: false, compare: null, troubles: {} }), [first])
-  const { file, visited, isVisitedInFront, compare, troubles } = useSyncExternalStore(surface?.subscribe ?? nothing, surface?.state ?? (() => start))
+  const start = useMemo((): SurfaceState => ({ file: first, visited: null, isVisitedInFront: false, compare: null, troubles: {}, here: null }), [first])
+  const { file, visited, isVisitedInFront, compare, troubles, here } = useSyncExternalStore(surface?.subscribe ?? nothing, surface?.state ?? (() => start))
   const views = useSyncExternalStore(store.subscribe, store.views)
 
   // The shortcuts are set up once, so they reach the newest handlers through here.
@@ -88,6 +89,7 @@ export function RichEditor({ session, files, theme, onOpenDay, onTest, ref }: Pa
         <div ref={host} className="code-host" />
         <div ref={diffHost} className="code-host is-away" />
       </div>
+      {!compare && !isVisitedInFront && <HerePanel here={here} onAdd={(gift, name) => surface?.add(gift, name)} />}
       <footer className="code-foot">
         {trouble
           ? <button type="button" className="code-first" onClick={() => surface?.nextProblem()}><b>{trouble.count === 1 ? '1 mistake' : `${trouble.count} mistakes`}</b><span>Line {trouble.line}: {trouble.text}</span></button>

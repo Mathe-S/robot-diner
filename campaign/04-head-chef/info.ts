@@ -39,6 +39,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "inventDish works like a model call: a different answer every time. The chef must say yes before anything goes out. suspend() puts the run to sleep in storage, and the chef's answer wakes it as resumeData.",
+    fresh: [
+      {
+        name: 'suspend()',
+        text: 'Puts the run to sleep in storage until somebody answers. What you give it is what that person will see. Return it, so the step stops there.',
+        code: 'suspendSchema: z.object({ question: z.string() }),\nexecute: async ({ inputData, suspend }) => {\n  return await suspend({ question: `Pink paper for the ${inputData.flower}?` })\n},',
+      },
+      {
+        name: 'resumeData',
+        text: 'The answer that woke the run. The step starts again from its first line, and only then is there any resumeData.',
+        code: 'resumeSchema: z.object({ colour: z.string() }),\nexecute: async ({ inputData, resumeData, suspend }) => {\n  if (resumeData) console.log(`They want ${resumeData.colour}`)\n  return inputData\n},',
+      },
+      {
+        name: 'suspendData',
+        text: 'What you gave to suspend() before the sleep. Your own variables from that time are gone, but this was saved.',
+        code: 'suspendSchema: z.object({ question: z.string() }),\nexecute: async ({ inputData, suspendData }) => {\n  if (suspendData) console.log(`I asked: ${suspendData.question}`)\n  return inputData\n},',
+      },
+    ],
     hints: [
       {
         title: 'Ask and sleep',

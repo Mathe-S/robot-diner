@@ -39,6 +39,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "This time you write an agent. Its brain sees each tool's name, description and input schema, and never your code. The brain here is a small stand-in for a language model, so the day is free and plays the same every time. A real model is cleverer, but blind in the same places.",
+    fresh: [
+      {
+        name: 'new Agent()',
+        text: 'A robot with a brain. The model reads the instructions and the message, and decides by itself which tools to use.',
+        code: "const florist = new Agent({\n  id: 'florist',\n  name: 'Florist',\n  instructions: 'You help people choose flowers.',\n  model: brain,\n  tools: { stock },\n})",
+      },
+      {
+        name: 'createTool()',
+        text: 'Something an agent can do. The model sees the id, the description and the inputSchema. It fills in the input, and your execute gets that as its first value.',
+        code: "const stock = createTool({\n  id: 'stock',\n  description: 'Count the flowers of one kind that are left. Use it when somebody asks if we have a flower.',\n  inputSchema: z.object({ flower: z.string() }),\n  execute: async ({ flower }) => {\n    return { left: await count(flower) }\n  },\n})",
+      },
+      {
+        name: '.describe()',
+        text: 'Adds a note to one field of a schema. The model reads it when it fills in that field.',
+        code: "z.object({ flower: z.string().describe('One flower, in the singular') })",
+      },
+    ],
     hints: [
       {
         title: 'Write for a stranger',

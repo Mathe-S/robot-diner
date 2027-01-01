@@ -36,6 +36,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'runEvals() sends a list of inputs through a workflow and lets scorers judge every result. A gate must score 1 every time. A threshold is a limit for the average. Together they give one verdict: passed, scored or failed. Your robots have an inspection already, but it mixes safety and taste into one number. And Bolt has never read a label.',
+    fresh: [
+      {
+        name: 'runEvals()',
+        text: 'Sends a list of inputs through a workflow and lets scorers judge each result. All of it together gives one verdict.',
+        code: "const { verdict } = await runEvals({\n  target: mastra.getWorkflow('flower-shop'),\n  data: [{ input: { flower: 'rose', count: 3 } }],\n  scorers: [{ scorer: fresh, threshold: 0.5 }],\n})",
+      },
+      {
+        name: 'threshold',
+        text: 'A limit for the average of one scorer. A bad result can be made up for by good ones.',
+        code: 'const scorers = [{ scorer: fresh, threshold: 0.5 }]',
+      },
+      {
+        name: 'gates',
+        text: 'Scorers that must give a 1 every single time. One lower score, and the verdict is failed.',
+        code: "await runEvals({\n  target: mastra.getWorkflow('flower-shop'),\n  data: [{ input: { flower: 'rose', count: 3 } }],\n  gates: [isAlive],\n  scorers: [fresh],\n})",
+      },
+    ],
     hints: [
       {
         title: 'Start with the plates',

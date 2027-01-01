@@ -33,6 +33,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "Every run of yesterday's recipe is saved with the output of each step. repair() gets one of them. Now it cooks the whole order again, for everybody. timeTravel() runs a stored run again from the step you name. The steps before it keep their old results.",
+    fresh: [
+      {
+        name: 'getWorkflowRunById()',
+        text: 'Opens a run that is already in storage. payload is what it started with, and initialState has its shared notes.',
+        code: "const saved = await flowerShop.getWorkflowRunById('run-12')\nconsole.log(saved?.payload, saved?.initialState)",
+      },
+      {
+        name: 'state',
+        text: 'Notes that all steps of one run share, separate from what they return. You give the first notes when the run starts.',
+        code: "const run = await flowerShop.createRun()\nawait run.start({ inputData: { flower: 'rose', count: 3 }, initialState: { vase: 'blue' } })",
+      },
+      {
+        name: 'timeTravel()',
+        text: 'Runs an old run again from the step that you name. Give createRun() the number of the old run first. The steps before it are not repeated.',
+        code: "const run = await flowerShop.createRun({ runId: 'run-12' })\nawait run.timeTravel({ step: 'wrap', initialState: { vase: 'green' } })",
+      },
+    ],
     hints: [
       {
         title: 'Read before you repair',

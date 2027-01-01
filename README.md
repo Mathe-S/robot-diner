@@ -13,7 +13,7 @@ The game opens at http://localhost:4747. You need Node 22.13 or newer. You need 
 
 1. **The morning paper** tells you what will happen and what earns the three stars. It leaves out the exact timing.
 2. **By hand** is a short mini-game where you feel the problem yourself. You can skip it.
-3. **The workshop** is where you write the code, one file per robot. The editor knows Mastra: completion, types, errors in plain words, formatting on save.
+3. **The workshop** is where you write the code, one file per robot. The editor knows Mastra: completion, types, errors in plain words, formatting on save. Below your code it shows what the function around your cursor gets, with an example of each, and adds it for you.
 4. **The test kitchen** plays one guest with any trouble you pick, at full speed or step by step, and shows what every step and every model call saw. What your code prints with `console.log` is there as well, with the line it came from. You can write your own checks too.
 5. **Opening time.** The robots run the day with your code. Two stars open the next day.
 6. **The receipt and the replay** show what went wrong first, and in which line.

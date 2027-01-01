@@ -40,6 +40,23 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'Each chef is a workflow that is registered in Mastra. startExperiment() lets a chef cook for every item in a dataset and scores each dish. The code already works. It tests five people, looks at one number, and hires a star.',
+    fresh: [
+      {
+        name: 'A dataset',
+        text: 'A list of examples to test with, kept in storage. Each item has an input.',
+        code: "const dataset = await mastra.datasets.create({ name: 'spring-orders' })\nawait dataset.addItems({ items: [{ input: { flower: 'tulip', count: 3 } }] })",
+      },
+      {
+        name: 'startExperiment()',
+        text: 'Sends every item of a dataset through one workflow and scores each result. Every result has a list of scores, each with the id of its scorer.',
+        code: "const { results } = await dataset.startExperiment({\n  name: 'new-recipe',\n  targetType: 'workflow',\n  targetId: 'flower-shop',\n  scorers: [fresh],\n})\nconsole.log(results[0]?.scores[0]?.scorerId, results[0]?.scores[0]?.score)",
+      },
+      {
+        name: 'The version of a dataset',
+        text: 'A dataset gets a new version whenever somebody changes it. Give a version to startExperiment() and it uses the items as they were then.',
+        code: 'const { version } = await dataset.getDetails()\nconsole.log(`This is version ${version}`)',
+      },
+    ],
     hints: [
       {
         title: 'Who is in the test?',

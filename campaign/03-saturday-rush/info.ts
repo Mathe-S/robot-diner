@@ -33,6 +33,33 @@ export const info: DayInfo = {
   lesson: {
     brief:
       'Every table is one run: six dishes, a round of drinks, then everything goes out together. The starter does it one thing at a time, and guests can count.',
+    fresh: [
+      {
+        name: '.foreach()',
+        text: 'Runs one step for every item in a list. The step before it has to return that list. concurrency says how many may run at the same time.',
+        code: 'flowerShop\n  .then(listStep)\n  .foreach(wrapStep, { concurrency: 2 })\n  .commit()',
+      },
+      {
+        name: '.parallel()',
+        text: 'Runs several steps side by side, and goes on when all are done. The next step gets one object, with each result under the id of its step.',
+        code: 'flowerShop.parallel([cutStep, writeCardStep]).then(tieStep).commit()',
+      },
+      {
+        name: '.map()',
+        text: 'Changes the data between two steps, for example into the list that .foreach() needs. It gets the same things as a step. What you return goes to the next step.',
+        code: 'flowerShop.map(async ({ inputData }) => ({ flower: inputData.flower, count: 1 })).then(wrapStep).commit()',
+      },
+      {
+        name: 'A workflow as a step',
+        text: 'A finished workflow fits wherever a step fits. So you can put a few steps together and use them as one.',
+        code: "const prepare = createWorkflow({ id: 'prepare', inputSchema: bouquet, outputSchema: bouquet })\n  .then(cutStep)\n  .then(wrapStep)\n  .commit()\n\nflowerShop.then(prepare).commit()",
+      },
+      {
+        name: 'getInitData()',
+        text: 'Gives a step what the whole workflow started with, however many steps ago that was. z.infer turns a schema into a TypeScript type.',
+        code: 'execute: async ({ getInitData }) => {\n  const first = getInitData<z.infer<typeof bouquet>>()\n  return first\n},',
+      },
+    ],
     hints: [
       {
         title: 'One step per pan',

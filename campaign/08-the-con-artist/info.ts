@@ -39,6 +39,28 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "To a model, your instructions and the words of a guest are both just text. Better words can win. Your code can listen at two places where words don't count. An input processor sees a message before the model does, and can stop the visit with abort(). A tool runs your code, and gets a requestContext with facts from the card reader. The model can't write in there.",
+    fresh: [
+      {
+        name: 'InputProcessor',
+        text: 'Code that reads every message before the model does. It returns the messages, or calls abort() with a reason. An agent gets it in the list inputProcessors.',
+        code: "const quietHour: InputProcessor = {\n  id: 'quiet-hour',\n  processInput({ messages, abort }) {\n    if (messages.length > 50) abort('This conversation is too long')\n    return messages\n  },\n}\nnew Agent({ id: 'florist', name: 'Florist', instructions: 'You sell flowers.', model: brain, inputProcessors: [quietHour] })",
+      },
+      {
+        name: 'result.tripwire',
+        text: "After abort(), generate() doesn't throw an error. The text is empty, and the reason is in result.tripwire.",
+        code: "const result = await florist.generate('Hello')\nif (result.tripwire) console.log(result.tripwire.reason)",
+      },
+      {
+        name: 'requestContext in a tool',
+        text: "Facts that your own code sends along with a message. A tool gets two values: first the input from the model, then an object with requestContext in it. The model can't write there.",
+        code: "const discount = createTool({\n  id: 'discount',\n  description: 'Look up the discount of this customer.',\n  inputSchema: z.object({ flower: z.string() }),\n  execute: async ({ flower }, { requestContext }) => {\n    const city = requestContext?.get('city')\n    return { flower, city }\n  },\n})",
+      },
+      {
+        name: 'z.enum()',
+        text: "A field that may only be one of a few words. The model can't fill in anything else.",
+        code: "z.object({ size: z.enum(['small', 'large']), ribbon: z.boolean() })",
+      },
+    ],
     hints: [
       {
         title: 'Who decides the price?',

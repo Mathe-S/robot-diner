@@ -43,6 +43,28 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "pip.ts takes the order: it sets an alarm for the bread and gets the roast going. mastra.schedules.create() saves an alarm in storage, and Mastra starts the workflow when it rings. bolt.ts has the two workflows: bread runs every morning, roast runs once. When takeOrder is done, the next mayor can step forward, so don't wait there for things that take long.",
+    fresh: [
+      {
+        name: 'schedules.create()',
+        text: 'Saves an alarm in storage. When it rings, Mastra starts the workflow with this inputData.',
+        code: "await mastra.schedules.create({\n  workflowId: 'flower-shop',\n  cron: '30 9 * * 1',\n  inputData: { flower: 'rose', count: 3 },\n})",
+      },
+      {
+        name: 'cron',
+        text: 'When the alarm rings, in five parts: minute, hour, day of the month, month and day of the week. A star means every. A list has commas. Sunday is 0.',
+        code: "const mondayAndFriday = '30 9 * * 1,5'",
+      },
+      {
+        name: 'timezone',
+        text: 'Whose clock counts. Give the name of a zone, and summer time is taken care of.',
+        code: "await mastra.schedules.create({ workflowId: 'flower-shop', cron: '30 9 * * 1', timezone: 'Asia/Tokyo' })",
+      },
+      {
+        name: 'start() and startAsync()',
+        text: 'Both start a run. start() waits until the whole run is done. startAsync() comes back as soon as it has begun.',
+        code: "const run = await mastra.getWorkflow('flower-shop').createRun()\nawait run.startAsync({ inputData: { flower: 'rose', count: 3 } })",
+      },
+    ],
     hints: [
       {
         title: "Whose seven o'clock?",

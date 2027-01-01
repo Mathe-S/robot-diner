@@ -44,6 +44,7 @@ export const info: DayInfo = {
   lesson: {
     brief:
       "Nothing is new tonight. Pip listens, Bolt cooks, Mona runs the evening, and shared.ts has the shapes that they all use. It works, as long as the lights stay on, the stove burns and everybody tells the truth. Solve one goal at a time, and use the test kitchen for each kind of trouble. You have done every part of this before.",
+    fresh: [],
     hints: [
       {
         title: 'What may Pip decide?',

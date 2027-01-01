@@ -68,8 +68,12 @@ export type Briefing = {
   goals: [Goal, Goal, Goal]
 }
 export type Hint = { title: string; text: string; code: string }
+/** A piece of Mastra that a day is the first to need. The example comes from another place than the diner, so it gives nothing away. */
+export type Fresh = { name: string; text: string; code: string }
 export type Lesson = {
   brief: string
+  /** Empty on days that only use what you know. */
+  fresh: Fresh[]
   hints: Hint[]
   docs: { title: string; url: string }[]
   customer: { question: string; answer: string }

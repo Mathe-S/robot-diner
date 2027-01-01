@@ -37,6 +37,29 @@
 /* Out of sight but not gone: Monaco cannot measure an element without a size. */
 .code-host.is-away { inset: 0 auto 0 -300vw; width: 100%; visibility: hidden; }
 
+.code-here { flex: none; border-top: 1px solid var(--line); background: var(--page); font-size: 14px; }
+.code-here-idle { padding: 8px 18px; color: var(--soft); }
+.code-here-top { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 9px 18px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.code-here-top:hover { background: var(--raise); }
+.code-here-top:focus-visible { outline-offset: -3px; }
+.code-here-top b { flex: none; }
+.code-here-top span { flex: 1; overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+.code-here-top i { flex: none; color: var(--link); font-style: normal; font-weight: 650; }
+.code-here code, .code-here pre { font-family: var(--mono); font-size: 13px; }
+.code-here-inside { display: grid; gap: 9px; max-height: 34vh; padding: 0 18px 14px; overflow: auto; }
+.code-here-gift { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.code-here-gift > span { flex: 0 0 100%; font-weight: 700; }
+.code-here-gift em { color: var(--soft); font-style: normal; }
+.code-chip { min-height: 28px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); font: 550 13px/1.4 var(--mono); cursor: pointer; }
+.code-chip:hover { background: var(--raise); }
+.code-chip[data-ready]::before { margin-right: 6px; color: var(--good); content: '✓' / ''; }
+.code-chip[aria-pressed='true'] { border-color: var(--main); background: var(--raise); }
+.code-here-about { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border-radius: 10px; background: var(--raise); }
+.code-here-about > div { min-width: 0; }
+.code-here-about pre { margin: 6px 0 0; overflow-x: auto; color: var(--link); }
+.code-here-about .button { flex: none; }
+.code-here-ready { flex: none; max-width: 45%; overflow-wrap: anywhere; }
+
 .code-foot { display: flex; align-items: center; gap: 18px; min-height: 38px; padding: 0 14px 0 6px; border-radius: 0 0 var(--radius) var(--radius); background: var(--panel); color: var(--soft); font-size: 13.5px; }
 [data-theme='daylight'] .code-foot { background: var(--raise); }
 .code-first { display: flex; flex: 1; gap: 10px; min-width: 0; padding: 5px 10px; border: 0; border-radius: 7px; background: none; color: var(--text); font: inherit; text-align: left; }
